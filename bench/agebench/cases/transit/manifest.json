@@ -1,0 +1,15 @@
+{
+  "id": "transit",
+  "title": "Bus timetable for a fictional transit operator (desktop)",
+  "device": "desktop",
+  "lang": "en",
+  "planted": [
+    { "rule": "text-below-critical-print-size", "what": "11 px timetable text" },
+    { "rule": "line-height-tight", "what": "1.15 line height in a long paragraph" },
+    { "rule": "hover-only-content", "what": "menus that open only on hover" },
+    { "rule": "demanding-gestures", "what": "draggable date slider and double-click to save" },
+    { "rule": "target-miss-rate", "what": "16 px tool buttons" },
+    { "rule": "icon-only-controls", "what": "⎙ ⇪ ☆ buttons, names only in tooltips" },
+    { "rule": "interface-jargon", "what": "API, toggle, sync, dashboard" }
+  ]
+}

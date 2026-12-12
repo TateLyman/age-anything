@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Important changes to your account | Northbank (fictional, AgeBench test page)</title>
+<style>
+  body { font-family: "Helvetica Neue", Arial, sans-serif; margin: 0; color: #9a9a9a; font-weight: 300; font-size: 15px; }
+  main { padding: 24px 40px; }
+  h1 { font-size: 26px; color: #555; font-weight: 300; }
+  .links a { display: inline-block; margin: 2px 8px 2px 0; color: #4a7bd0; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Important changes to your account</h1>
+<p>From next month, paper statements will stop and your statements will be available online only. You can still ask for paper statements by calling us.</p>
+<p>To keep receiving paper statements, contact us before the end of the month.</p>
+<video src="data:video/mp4;base64," autoplay controls width="480" height="270"></video>
+<audio src="data:audio/mpeg;base64," autoplay></audio>
+<p class="links" id="links"></p>
+</main>
+<script>
+  const words = ["Accounts","Savings","Loans","Mortgages","Cards","Insurance","Pensions","Investing","Business","Help","Security","Fraud","Branches","Contact","Careers","Press","Investors","Sustainability","Accessibility","Cookies","Privacy","Terms","Rates","Fees","Apps","Online banking","Statements","Payments","Transfers","Abroad","Students","Seniors","Bereavement","Power of attorney","Complaints","Feedback","Sitemap","Blog","Events","Partners","Rewards","Calculators"];
+  document.getElementById("links").innerHTML = words.map((w) => `<a href="#${w}">${w}</a>`).join("");
+</script>
+</body>
+</html>

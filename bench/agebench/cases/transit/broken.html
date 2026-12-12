@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timetable | Riverline Transit (fictional, AgeBench test page)</title>
+<style>
+  body { font-family: "Helvetica Neue", Arial, sans-serif; margin: 0; color: #222; font-size: 14px; }
+  .bar { display: flex; gap: 0; background: #0a4; padding: 6px 12px; }
+  .bar .menu { position: relative; }
+  .bar .menu > a { color: #fff; font-size: 13px; padding: 2px 6px; display: inline-block; }
+  .bar .menu .sub { display: none; position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #ccc; padding: 6px; width: 200px; }
+  .bar .menu:hover .sub { display: block; }
+  main { padding: 16px 24px; max-width: 1100px; }
+  h1 { font-size: 22px; }
+  .intro { line-height: 1.15; max-width: 900px; }
+  table { border-collapse: collapse; font-size: 11px; }
+  td, th { border: 1px solid #ddd; padding: 2px 6px; }
+  .tools button { width: 16px; height: 16px; padding: 0; border: 0; background: #eee; font-size: 10px; margin: 0 1px; }
+  .slider { width: 300px; height: 8px; background: #ddd; position: relative; margin: 12px 0; }
+  .slider .knob { width: 14px; height: 14px; background: #0a4; position: absolute; top: -3px; left: 40px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<nav class="bar">
+  <div class="menu"><a href="#plan">Plan a trip</a><div class="sub"><a href="#a">Journey planner</a><br><a href="#b">Accessible routes</a></div></div>
+  <div class="menu"><a href="#fares">Fares</a><div class="sub"><a href="#c">Concession cards</a><br><a href="#d">Refunds</a></div></div>
+</nav>
+<main>
+<h1>Line 4 timetable</h1>
+<p class="intro">Real-time departures are pushed via our API. Toggle the date with the slider below, then sync your saved trips with your account dashboard. Departure times are subject to change during engineering works; check the live board before you travel. Seniors with a concession card travel free between 9:30 and 15:00 on weekdays.</p>
+<div class="slider" draggable="true" ondragstart="void 0"><div class="knob"></div></div>
+<p class="tools"><button title="Print">⎙</button><button title="Share">⇪</button><button title="Favourite">☆</button></p>
+<table>
+<tr><th>Stop</th><th>06:10</th><th>06:40</th><th>07:10</th><th>07:40</th></tr>
+<tr><td>Harbour</td><td>06:10</td><td>06:40</td><td>07:10</td><td>07:40</td></tr>
+<tr><td>Market St</td><td>06:16</td><td>06:46</td><td>07:16</td><td>07:46</td></tr>
+<tr><td>Hospital</td><td>06:24</td><td>06:54</td><td>07:24</td><td>07:54</td></tr>
+</table>
+<p ondblclick="void 0" style="font-size:13px">Double-click a stop to save it.</p>
+</main>
+<script>
+  document.querySelector(".slider").addEventListener("pointerdown", () => {});
+  for (const td of document.querySelectorAll("td:first-child")) td.addEventListener("dblclick", () => {});
+</script>
+</body>
+</html>

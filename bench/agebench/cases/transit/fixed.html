@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timetable | Riverline Transit (fictional, AgeBench test page)</title>
+<style>
+  body { font-family: "Helvetica Neue", Arial, sans-serif; margin: 0; color: #1a1a1a; font-size: 20px; line-height: 1.6; }
+  .bar { display: flex; gap: 16px; background: #05652e; padding: 12px 24px; }
+  .bar a { color: #fff; font-size: 20px; padding: 10px 14px; display: inline-block; min-height: 48px; }
+  main { padding: 24px; max-width: 44rem; }
+  h1 { font-size: 32px; }
+  table { border-collapse: collapse; font-size: 20px; }
+  td, th { border: 2px solid #777; padding: 8px 12px; }
+  .tools { display: flex; gap: 16px; }
+  .tools button, label, select { font-size: 20px; min-height: 52px; padding: 8px 16px; }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="#plan">Plan a trip</a><a href="#access">Accessible routes</a><a href="#fares">Fares</a><a href="#refunds">Refunds</a></nav>
+<main>
+<h1>Line 4 timetable</h1>
+<p>Departure times can change during repair work. Check the board at the stop before you travel.</p>
+<p>With a senior travel card, you travel free on weekdays between 9:30 and 15:00.</p>
+<p><label for="day">Day</label> <select id="day"><option>Today</option><option>Tomorrow</option><option>Saturday</option><option>Sunday</option></select></p>
+<p class="tools"><button>Print</button><button>Share</button><button>Save this stop</button></p>
+<table>
+<tr><th scope="col">Stop</th><th scope="col">First</th><th scope="col">Second</th><th scope="col">Third</th></tr>
+<tr><th scope="row">Harbour</th><td>06:10</td><td>06:40</td><td>07:10</td></tr>
+<tr><th scope="row">Market St</th><td>06:16</td><td>06:46</td><td>07:16</td></tr>
+<tr><th scope="row">Hospital</th><td>06:24</td><td>06:54</td><td>07:24</td></tr>
+</table>
+</main>
+</body>
+</html>

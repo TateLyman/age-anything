@@ -1,0 +1,16 @@
+{
+  "id": "evacuation",
+  "title": "Evacuation information page for a fictional Japanese city",
+  "device": "phone",
+  "lang": "ja",
+  "planted": [
+    { "rule": "cjk-text-size", "what": "13 px Japanese body text" },
+    { "rule": "contrast-minimum", "what": "light grey #a8a8a8 lead text" },
+    { "rule": "ja-kanji-density", "what": "long kanji compounds without kana" },
+    { "rule": "target-miss-rate", "what": "22 px icon buttons and 12 px district links" },
+    { "rule": "target-crowding", "what": "district links with no gap" },
+    { "rule": "icon-only-controls", "what": "⌕ ☰ ⚙ buttons without words" },
+    { "rule": "overlay-on-load", "what": "app-install sheet covering 45 % of the screen" },
+    { "rule": "time-limit", "what": "meta refresh every 60 s" }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "clinic",
+  "title": "Clinic appointment booking page (phone)",
+  "device": "phone",
+  "lang": "en",
+  "planted": [
+    { "rule": "zoom-blocked", "what": "maximum-scale=1, user-scalable=no" },
+    { "rule": "target-miss-rate", "what": "20 px icon buttons, tiny day links" },
+    { "rule": "target-crowding", "what": "day links with no gap" },
+    { "rule": "icon-only-controls", "what": "⌕ ☰ ⚙" },
+    { "rule": "auto-moving-content", "what": "auto-advancing carousel" },
+    { "rule": "contrast-minimum", "what": "faint terms text" },
+    { "rule": "text-legibility-loss", "what": "faint small text" },
+    { "rule": "placeholder-as-label", "what": "fields labelled only by placeholders" },
+    { "rule": "cjk-text-size", "what": "small Japanese notice" },
+    { "rule": "ja-kanji-density", "what": "kanji-dense Japanese notice" },
+    { "rule": "media-captions", "what": "video without captions" },
+    { "rule": "interface-jargon", "what": "dashboard, sync, 2FA, toggle" }
+  ]
+}

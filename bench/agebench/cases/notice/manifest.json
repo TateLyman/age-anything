@@ -1,0 +1,14 @@
+{
+  "id": "notice",
+  "title": "Account-change notice from a fictional bank (desktop)",
+  "device": "desktop",
+  "lang": "en",
+  "planted": [
+    { "rule": "text-legibility-loss", "what": "light-weight grey body text" },
+    { "rule": "contrast-minimum", "what": "#9a9a9a on white" },
+    { "rule": "autoplay-audio", "what": "audio that starts by itself" },
+    { "rule": "media-captions", "what": "video without captions" },
+    { "rule": "choice-overload", "what": "42 links in one block" },
+    { "rule": "target-miss-rate", "what": "small inline-block links" }
+  ]
+}

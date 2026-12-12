@@ -1,0 +1,263 @@
+{
+  "generatedAt": "2026-12-12T20:46:29.486Z",
+  "version": "0.1.0",
+  "browser": "installed chrome",
+  "age": 80,
+  "summary": {
+    "cases": 4,
+    "planted": 33,
+    "detected": 33,
+    "recall": 1,
+    "moderateOrWorseOnFixed": 0
+  },
+  "cases": [
+    {
+      "id": "clinic",
+      "title": "Clinic appointment booking page (phone)",
+      "device": "phone",
+      "scoreBroken": 36,
+      "scoreFixed": 100,
+      "planted": [
+        {
+          "rule": "zoom-blocked",
+          "what": "maximum-scale=1, user-scalable=no",
+          "detected": true
+        },
+        {
+          "rule": "target-miss-rate",
+          "what": "20 px icon buttons, tiny day links",
+          "detected": true
+        },
+        {
+          "rule": "target-crowding",
+          "what": "day links with no gap",
+          "detected": true
+        },
+        {
+          "rule": "icon-only-controls",
+          "what": "⌕ ☰ ⚙",
+          "detected": true
+        },
+        {
+          "rule": "auto-moving-content",
+          "what": "auto-advancing carousel",
+          "detected": true
+        },
+        {
+          "rule": "contrast-minimum",
+          "what": "faint terms text",
+          "detected": true
+        },
+        {
+          "rule": "text-legibility-loss",
+          "what": "faint small text",
+          "detected": true
+        },
+        {
+          "rule": "placeholder-as-label",
+          "what": "fields labelled only by placeholders",
+          "detected": true
+        },
+        {
+          "rule": "cjk-text-size",
+          "what": "small Japanese notice",
+          "detected": true
+        },
+        {
+          "rule": "ja-kanji-density",
+          "what": "kanji-dense Japanese notice",
+          "detected": true
+        },
+        {
+          "rule": "media-captions",
+          "what": "video without captions",
+          "detected": true
+        },
+        {
+          "rule": "interface-jargon",
+          "what": "dashboard, sync, 2FA, toggle",
+          "detected": true
+        }
+      ],
+      "extraOnBroken": [
+        {
+          "rule": "line-height-tight",
+          "severity": "moderate",
+          "excerpt": "By booking you agree to our terms. Cancellations less than 24 hours i…"
+        },
+        {
+          "rule": "line-height-tight",
+          "severity": "minor",
+          "excerpt": "Use our patient portal dashboard to sync your appointments. Authentic…"
+        }
+      ],
+      "onFixed": []
+    },
+    {
+      "id": "evacuation",
+      "title": "Evacuation information page for a fictional Japanese city",
+      "device": "phone",
+      "scoreBroken": 39,
+      "scoreFixed": 100,
+      "planted": [
+        {
+          "rule": "cjk-text-size",
+          "what": "13 px Japanese body text",
+          "detected": true
+        },
+        {
+          "rule": "contrast-minimum",
+          "what": "light grey #a8a8a8 lead text",
+          "detected": true
+        },
+        {
+          "rule": "ja-kanji-density",
+          "what": "long kanji compounds without kana",
+          "detected": true
+        },
+        {
+          "rule": "target-miss-rate",
+          "what": "22 px icon buttons and 12 px district links",
+          "detected": true
+        },
+        {
+          "rule": "target-crowding",
+          "what": "district links with no gap",
+          "detected": true
+        },
+        {
+          "rule": "icon-only-controls",
+          "what": "⌕ ☰ ⚙ buttons without words",
+          "detected": true
+        },
+        {
+          "rule": "overlay-on-load",
+          "what": "app-install sheet covering 45 % of the screen",
+          "detected": true
+        },
+        {
+          "rule": "time-limit",
+          "what": "meta refresh every 60 s",
+          "detected": true
+        }
+      ],
+      "extraOnBroken": [
+        {
+          "rule": "text-legibility-loss",
+          "severity": "moderate",
+          "excerpt": "最新の情報は防災行政無線及び緊急速報メールで配信されます。"
+        },
+        {
+          "rule": "line-height-tight",
+          "severity": "minor",
+          "excerpt": "大雨警報発表時は市内指定緊急避難場所開設状況確認後速やかに避難行動開始願います。要配慮者利用施設管理者は避難確保計画に基づき対応して下さい。"
+        }
+      ],
+      "onFixed": []
+    },
+    {
+      "id": "notice",
+      "title": "Account-change notice from a fictional bank (desktop)",
+      "device": "desktop",
+      "scoreBroken": 58,
+      "scoreFixed": 100,
+      "planted": [
+        {
+          "rule": "text-legibility-loss",
+          "what": "light-weight grey body text",
+          "detected": true
+        },
+        {
+          "rule": "contrast-minimum",
+          "what": "#9a9a9a on white",
+          "detected": true
+        },
+        {
+          "rule": "autoplay-audio",
+          "what": "audio that starts by itself",
+          "detected": true
+        },
+        {
+          "rule": "media-captions",
+          "what": "video without captions",
+          "detected": true
+        },
+        {
+          "rule": "choice-overload",
+          "what": "42 links in one block",
+          "detected": true
+        },
+        {
+          "rule": "target-miss-rate",
+          "what": "small inline-block links",
+          "detected": true
+        }
+      ],
+      "extraOnBroken": [
+        {
+          "rule": "interface-jargon",
+          "severity": "minor",
+          "excerpt": "Cookies"
+        }
+      ],
+      "onFixed": []
+    },
+    {
+      "id": "transit",
+      "title": "Bus timetable for a fictional transit operator (desktop)",
+      "device": "desktop",
+      "scoreBroken": 68,
+      "scoreFixed": 100,
+      "planted": [
+        {
+          "rule": "text-below-critical-print-size",
+          "what": "11 px timetable text",
+          "detected": true
+        },
+        {
+          "rule": "line-height-tight",
+          "what": "1.15 line height in a long paragraph",
+          "detected": true
+        },
+        {
+          "rule": "hover-only-content",
+          "what": "menus that open only on hover",
+          "detected": true
+        },
+        {
+          "rule": "demanding-gestures",
+          "what": "draggable date slider and double-click to save",
+          "detected": true
+        },
+        {
+          "rule": "target-miss-rate",
+          "what": "16 px tool buttons",
+          "detected": true
+        },
+        {
+          "rule": "icon-only-controls",
+          "what": "⎙ ⇪ ☆ buttons, names only in tooltips",
+          "detected": true
+        },
+        {
+          "rule": "interface-jargon",
+          "what": "API, toggle, sync, dashboard",
+          "detected": true
+        }
+      ],
+      "extraOnBroken": [
+        {
+          "rule": "contrast-minimum",
+          "severity": "moderate",
+          "excerpt": "Plan a trip"
+        },
+        {
+          "rule": "text-legibility-loss",
+          "severity": "moderate",
+          "excerpt": "Plan a trip"
+        }
+      ],
+      "onFixed": []
+    }
+  ]
+}
