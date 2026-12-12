@@ -26,8 +26,10 @@ import type { LegibilityReference, RuleContext } from "../audit/context.ts";
 import { assessText } from "../audit/legibility.ts";
 import { type AgeProfile, profileFor } from "../audit/profiles.ts";
 import { isControl, pointerModel } from "../audit/rules/motor.ts";
-import { captureCalibration, dominantFont } from "../capture/calibration.ts";
+import { captureCalibration, collectFontFaces, dominantFont } from "../capture/calibration.ts";
 import { newContext } from "../capture/capture.ts";
+import { CLI_POLICY, checkTarget, type UrlPolicy } from "../capture/urlpolicy.ts";
+import { STEP_MS, withDeadline } from "../util/deadline.ts";
 import type { PageFacts, Rect, Target, TextBlock } from "../capture/facts.ts";
 import { extractFacts } from "../capture/inpage.ts";
 import { hickMs, maxReadingWpm, slowingFactor, workingMemoryChunks } from "../science/cognition.ts";
@@ -49,6 +51,8 @@ export interface SessionOptions {
   /** Simulated seconds before the person gives up. */
   timeBudgetS?: number;
   seed?: number;
+  /** Which URLs may load (the MCP server passes a strict policy). */
+  policy?: UrlPolicy;
 }
 
 export type Readability = "clear" | "hard" | "unreadable";
@@ -145,14 +149,22 @@ export class AgentSession {
   }
 
   async start(): Promise<Observation> {
-    this.ctx = await newContext(this.browser, this.opts.device);
+    const policy = this.opts.policy ?? CLI_POLICY;
+    const check = checkTarget(this.opts.url, policy);
+    if (!check.ok) throw new Error(check.reason);
+    this.ctx = await newContext(this.browser, this.opts.device, { policy });
     this.page = await this.ctx.newPage();
-    await this.page.goto(this.opts.url, { waitUntil: "load", timeout: 45000 });
+    await this.page.goto(check.url.href, { waitUntil: "load", timeout: 45000 });
     await this.page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     const facts = await this.facts();
-    const calPage = await this.ctx.newPage();
-    const cal = await captureCalibration(calPage, dominantFont(facts.texts));
-    await calPage.close();
+    const d = this.opts.device;
+    const cal = await captureCalibration(
+      this.browser,
+      { viewport: d.viewportCss, deviceScaleFactor: d.captureScale, isMobile: d.kind === "phone" || d.kind === "tablet", hasTouch: d.input === "touch" },
+      dominantFont(facts.texts),
+      await collectFontFaces(this.page).catch(() => [] as string[]),
+      policy,
+    );
     this.legibility = legibilityReference(cal, this.params(), this.opts.device, this.profile.age);
     this.pointer = { x: this.opts.device.viewportCss.width / 2, y: this.opts.device.viewportCss.height / 2 };
     return this.observe();
@@ -163,8 +175,12 @@ export class AgentSession {
   }
 
   private async facts(): Promise<PageFacts> {
-    const f = await this.page.evaluate(extractFacts, { maxTexts: 3000, maxTargets: 2000, observedMs: 0 });
-    this.scrollY = await this.page.evaluate(() => window.scrollY);
+    const f = await withDeadline(this.page.evaluate(extractFacts, { maxTexts: 3000, maxTargets: 2000, observedMs: 0 }), STEP_MS * 2, "Reading the page");
+    this.scrollY = await withDeadline(
+      this.page.evaluate(() => window.scrollY),
+      STEP_MS,
+      "Reading the scroll position",
+    );
     this.lastFacts = f;
     return f;
   }
@@ -205,10 +221,12 @@ export class AgentSession {
   async observe(): Promise<Observation> {
     const facts = await this.facts();
     const ctx = this.ruleContext(facts);
-    const shot = decodePng(await this.page.screenshot({ type: "png", animations: "disabled", caret: "hide" }));
+    const shot = decodePng(await this.page.screenshot({ type: "png", animations: "disabled", caret: "hide", timeout: STEP_MS }));
     const { image } = simulateVision(shot, this.params());
     const texts = facts.texts
-      .filter((t) => this.inView(t.rect))
+      // Text clipped to a pixel or two (screen-reader-only tricks) is not
+      // something a sighted person sees, so the agent must not see it either.
+      .filter((t) => this.inView(t.rect) && t.rect.w > 2 && t.rect.h > 2)
       .sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x)
       .map((t) => this.see(t, ctx));
     this.targets.clear();
@@ -305,16 +323,20 @@ export class AgentSession {
       const dist = Math.hypot(p.x - this.pointer.x, p.y - this.pointer.y);
       const move = fittsMs(Math.max(1, dist), Math.max(1, Math.min(t.rect.w, t.rect.h)), this.profile.age) / 1000;
       this.pointer = p;
-      const hit = await this.page.evaluate(
-        ([x, y, sel]) => {
-          const el = document.elementFromPoint(x as number, y as number);
-          const target = document.querySelector(sel as string);
-          const inside = !!(el && target && (target === el || target.contains(el) || el.contains(target)));
-          const ctl = el?.closest("a,button,input,select,textarea,label,summary,[role=button],[role=link],[onclick]");
-          const desc = ctl ? (ctl.textContent || (ctl as HTMLInputElement).placeholder || ctl.getAttribute("aria-label") || ctl.tagName.toLowerCase()).trim().slice(0, 60) : null;
-          return { inside, desc };
-        },
-        [p.x, p.y, t.selector] as const,
+      const hit = await withDeadline(
+        this.page.evaluate(
+          ([x, y, sel]) => {
+            const el = document.elementFromPoint(x as number, y as number);
+            const target = document.querySelector(sel as string);
+            const inside = !!(el && target && (target === el || target.contains(el) || el.contains(target)));
+            const ctl = el?.closest("a,button,input,select,textarea,label,summary,[role=button],[role=link],[onclick]");
+            const desc = ctl ? (ctl.textContent || (ctl as HTMLInputElement).placeholder || ctl.getAttribute("aria-label") || ctl.tagName.toLowerCase()).trim().slice(0, 60) : null;
+            return { inside, desc };
+          },
+          [p.x, p.y, t.selector] as const,
+        ),
+        STEP_MS,
+        "Clicking",
       );
       if (this.opts.device.input === "touch") await this.page.touchscreen.tap(p.x, p.y);
       else await this.page.mouse.click(p.x, p.y);
@@ -340,7 +362,12 @@ export class AgentSession {
     } else if (a.type === "scroll") {
       const vh = this.opts.device.viewportCss.height;
       const dy = (a.direction === "down" ? 1 : -1) * Math.round(vh * 0.7);
-      if (this.opts.device.input === "touch") await this.page.evaluate((d) => window.scrollBy(0, d), dy);
+      if (this.opts.device.input === "touch")
+        await withDeadline(
+          this.page.evaluate((d) => window.scrollBy(0, d), dy),
+          STEP_MS,
+          "Scrolling",
+        );
       else await this.page.mouse.wheel(0, dy);
       await this.page.waitForTimeout(250);
       this.tick(1.5, "scroll", a.direction);

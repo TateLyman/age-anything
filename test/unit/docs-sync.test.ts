@@ -19,3 +19,18 @@ describe("generated docs are up to date", () => {
     expect(desc.length).toBeLessThanOrEqual(1024);
   });
 });
+
+describe("supply chain (research/reviews/security.md #9)", () => {
+  it("action.yml runs the same npm version as package.json by default", async () => {
+    const { readFileSync } = await import("node:fs");
+    const action = readFileSync(new URL("../../action.yml", import.meta.url), "utf8");
+    const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+    expect(/version:[\s\S]*?default: "([^"]+)"/.exec(action)?.[1]).toBe(pkg.version);
+  });
+  it("the Claude Code plugin pins the npm version", async () => {
+    const { readFileSync } = await import("node:fs");
+    const plugin = readFileSync(new URL("../../.claude-plugin/plugin.json", import.meta.url), "utf8");
+    const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+    expect(plugin).toContain(`age-anything@${pkg.version}`);
+  });
+});

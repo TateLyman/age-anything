@@ -28,6 +28,19 @@ export interface LaunchResult {
   browser: Browser;
   /** Human-readable description of what was launched, for the report. */
   via: string;
+  /** False only if the OS refused Chromium's sandbox and we fell back (a warning was logged). */
+  sandboxed: boolean;
+}
+
+/** The Chromium revision this playwright-core was built for. Older cached builds are ignored: they may have known security holes. */
+export function minimumRevision(): number {
+  try {
+    const require = createRequire(import.meta.url);
+    const b = require("playwright-core/browsers.json") as { browsers: { name: string; revision: string }[] };
+    return Math.min(...b.browsers.filter((x) => x.name.startsWith("chromium")).map((x) => Number(x.revision)));
+  } catch {
+    return 0;
+  }
 }
 
 function playwrightCacheDirs(): string[] {
@@ -64,6 +77,7 @@ function executableCandidates(folder: string): string[] {
 
 /** Find any Playwright-managed Chromium build on disk, newest first. */
 export function findCachedChromium(): string | undefined {
+  const minRev = minimumRevision();
   for (const dir of playwrightCacheDirs()) {
     if (!existsSync(dir)) continue;
     let entries: string[];
@@ -73,7 +87,7 @@ export function findCachedChromium(): string | undefined {
       continue;
     }
     const builds = entries
-      .filter((e) => /^chromium(_headless_shell)?-\d+$/.test(e))
+      .filter((e) => /^chromium(_headless_shell)?-\d+$/.test(e) && Number(e.split("-").pop()) >= minRev)
       // Prefer the full headless shell (smaller, faster) and newest builds.
       .sort((a, b) => Number(b.split("-").pop()) - Number(a.split("-").pop()) || (a.includes("shell") ? -1 : 1));
     for (const b of builds) {
@@ -92,7 +106,8 @@ function installHeadlessShell(log: (m: string) => void): boolean {
   log("No Chromium-family browser found. Downloading Playwright's headless Chromium once (~100 MB)...");
   const env = { ...process.env };
   delete env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD;
-  const r = spawnSync(process.execPath, [cli, "install", "--only-shell", "chromium"], { stdio: "inherit", env });
+  // Progress goes to stderr: stdout may be the MCP protocol channel.
+  const r = spawnSync(process.execPath, [cli, "install", "--only-shell", "chromium"], { stdio: ["ignore", 2, 2], env });
   return r.status === 0;
 }
 
@@ -106,11 +121,25 @@ export async function launchBrowser(opts: { log?: (m: string) => void; headless?
     args: ["--force-color-profile=srgb", "--disable-gpu", "--hide-scrollbars", "--font-render-hinting=none"],
   };
   const errors: string[] = [];
+  // Pages under test are untrusted, so Chromium's sandbox is on. Some Linux
+  // containers and CI images cannot provide one; only then do we fall back,
+  // and say so (research/reviews/security.md #2).
   const tryLaunch = async (o: LaunchOptions, via: string): Promise<LaunchResult | undefined> => {
     try {
-      return { browser: await chromium.launch({ ...base, ...o }), via };
+      return { browser: await chromium.launch({ ...base, ...o, chromiumSandbox: true }), via, sandboxed: true };
     } catch (e) {
-      errors.push(`${via}: ${(e as Error).message.split("\n")[0]}`);
+      const msg = (e as Error).message;
+      if (/sandbox|namespace|setuid|as root/i.test(msg)) {
+        try {
+          const browser = await chromium.launch({ ...base, ...o, chromiumSandbox: false });
+          log(`Warning: this system does not allow Chromium's sandbox, so pages are loaded without it. Only audit pages you trust (${via}).`);
+          return { browser, via: `${via}, without sandbox`, sandboxed: false };
+        } catch (e2) {
+          errors.push(`${via}: ${(e2 as Error).message.split("\n")[0]}`);
+          return undefined;
+        }
+      }
+      errors.push(`${via}: ${msg.split("\n")[0]}`);
       return undefined;
     }
   };
@@ -120,13 +149,14 @@ export async function launchBrowser(opts: { log?: (m: string) => void; headless?
     const r = await tryLaunch({ executablePath: explicit }, `AGE_ANYTHING_BROWSER (${explicit})`);
     if (r) return r;
   }
+  // Installed Chrome and Edge update themselves, so they come first.
+  for (const channel of ["chrome", "msedge"]) {
+    const r = await tryLaunch({ channel }, `installed ${channel}`);
+    if (r) return r;
+  }
   const cached = findCachedChromium();
   if (cached) {
     const r = await tryLaunch({ executablePath: cached }, `Playwright Chromium (${cached})`);
-    if (r) return r;
-  }
-  for (const channel of ["chrome", "msedge", "chromium"]) {
-    const r = await tryLaunch({ channel }, `installed ${channel}`);
     if (r) return r;
   }
   if (installHeadlessShell(log)) {

@@ -24,8 +24,11 @@ inputs:
     description: Upload findings to GitHub code scanning (needs security-events write permission)
     default: "false"
   version:
-    description: age-anything version to run from npm
-    default: latest
+    description: >-
+      age-anything version to run from npm. Defaults to the exact version this
+      action was released with, so pinning the action pins the code that runs.
+      "latest" is accepted but not recommended.
+    default: "0.1.0"
   out:
     description: Report folder
     default: age-report
@@ -63,7 +66,7 @@ runs:
       run: |
         marker='<!-- age-anything -->'
         body="$marker"$'\n'"$(cat "$AA_OUT/summary.md")"
-        id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)
+        id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n1)
         if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" >/dev/null
         else gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" >/dev/null; fi
     - if: inputs.sarif == 'true'

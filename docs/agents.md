@@ -84,6 +84,20 @@ Skill: `.agents/skills/age-anything/`.
 { "servers": { "age-anything": { "type": "stdio", "command": "npx", "args": ["-y", "age-anything", "mcp"] } } }
 ```
 
+## Safety: what the MCP server will and won't do
+
+The agent driving these tools reads web pages, and a page can contain text written to manipulate it (prompt injection). So the server limits itself:
+
+- **Pages:** it loads only `http(s)` pages, plus local files **inside the folder it was started in**. It refuses other schemes (`file:` elsewhere, `javascript:`, `data:`, `chrome:`…), URLs with embedded passwords, and link-local or cloud-metadata hosts such as `169.254.169.254`. Those hosts are also blocked for every request a page makes, including redirects. `localhost` stays allowed, because dev servers are the point.
+- **Files:** reports are written, and `report.json` files read, only inside that folder. Errors never echo file contents.
+- **Page text** reaches the agent between `<<<PAGE TEXT … PAGE TEXT>>>` markers, flattened to single lines and labelled as content, not instructions. Text hidden from sighted users (one-pixel "screen-reader only" tricks) is not shown at all. This lowers the risk of prompt injection but cannot remove it. Review what your agent proposes to change.
+- **Browser:** Chromium runs with its sandbox on. If your OS cannot provide one, the server logs a warning. Installed Chrome or Edge, which update themselves, are preferred over cached builds.
+- **Limits:** at most 4 sessions at once, and every in-page step has a 30 s deadline, so a page stuck in a loop cannot hang your agent.
+- **Narrow it further** with environment variables, using comma-separated origins: `AGE_ANYTHING_ALLOWED_ORIGINS=http://localhost:5173` (only these pages may be opened) or `AGE_ANYTHING_BLOCKED_ORIGINS=…`.
+- **Not covered:** a public hostname that resolves to a private address (DNS rebinding), and ordinary private-network hosts such as `10.x` or `192.168.x`, which stay reachable because dev servers live there too. If your machine can reach sensitive internal services, set `AGE_ANYTHING_ALLOWED_ORIGINS`.
+- **Privacy:** the tools run locally, but the screenshots and page text they return go to whichever model your agent uses, under that provider's terms. Don't point agent mode at pages showing data you can't share with your model provider.
+- **Pin the version:** use `npx -y age-anything@0.1.0 mcp` rather than an unpinned name. The Claude Code plugin does this already.
+
 ## The tools
 
 | Tool | What it does |

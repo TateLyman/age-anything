@@ -9,6 +9,6 @@
   "license": "Apache-2.0",
   "keywords": ["accessibility", "older-adults", "aging", "wcag", "jis-x-8341-3", "usability"],
   "mcpServers": {
-    "age-anything": { "command": "npx", "args": ["-y", "age-anything", "mcp"] }
+    "age-anything": { "command": "npx", "args": ["-y", "age-anything@0.1.0", "mcp"] }
   }
 }

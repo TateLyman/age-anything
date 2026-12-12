@@ -13,6 +13,7 @@ import type { Browser } from "playwright-core";
 import type { Calibration } from "../capture/calibration.ts";
 import { type Capture, capturePage, newContext } from "../capture/capture.ts";
 import type { PageFacts } from "../capture/facts.ts";
+import { CLI_POLICY, checkTarget, type UrlPolicy } from "../capture/urlpolicy.ts";
 import { criticalPrintSizeLogMAR, xHeightArcminFromLogMAR } from "../science/cognition.ts";
 import type { DeviceProfile } from "../science/devices.ts";
 import { cssPxToArcmin, pixelsPerDegree } from "../science/devices.ts";
@@ -20,6 +21,7 @@ import { AMBIENT, type Correction } from "../science/vision.ts";
 import { type LinearImage, type RgbaImage, toLinear, toRgba } from "../sim/image.ts";
 import { ALL_STAGES, type Stage, simulateVision, type VisionParams, type VisionSummary } from "../sim/pipeline.ts";
 import { simulateTiled } from "../sim/tiles.ts";
+import { withDeadline } from "../util/deadline.ts";
 import { interp } from "../util/stats.ts";
 import { VERSION } from "../version.ts";
 import { measureTextContrast } from "./color.ts";
@@ -47,6 +49,10 @@ export interface AuditOptions {
   rules?: string[];
   log?: (m: string) => void;
   timeoutMs?: number;
+  /** Which URLs may load. Default: the CLI policy (http(s) and local files). */
+  policy?: UrlPolicy;
+  /** Give up on the whole capture after this long, ms (default 4 minutes). */
+  deadlineMs?: number;
 }
 
 export interface ProfileRun {
@@ -149,13 +155,20 @@ export function evaluate(
 export async function auditUrl(browser: Browser, url: string, o: AuditOptions): Promise<AuditRun> {
   const log = o.log ?? (() => {});
   const light = o.light ?? "office";
-  const ctx = await newContext(browser, o.device);
+  const policy = o.policy ?? CLI_POLICY;
+  const check = checkTarget(url, policy);
+  if (!check.ok) throw new Error(check.reason);
+  const ctx = await newContext(browser, o.device, { policy });
   const page = await ctx.newPage();
   let capture: Capture;
   try {
-    capture = await capturePage(page, url, { device: o.device, maxPageHeight: o.maxPageHeight ?? 5000, timeoutMs: o.timeoutMs, log });
+    capture = await withDeadline(
+      capturePage(page, check.url.href, { device: o.device, maxPageHeight: o.maxPageHeight ?? 5000, timeoutMs: o.timeoutMs, log, policy }),
+      o.deadlineMs ?? 240_000,
+      "Capturing the page",
+    );
   } finally {
-    await ctx.close();
+    await ctx.close().catch(() => undefined);
   }
   return auditCapture(capture, o, light, log);
 }

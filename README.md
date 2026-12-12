@@ -123,7 +123,14 @@ The action posts a comment on the PR with the score and the top findings, upload
 
 ## Privacy
 
-No telemetry and no accounts. Nothing is uploaded. age-anything loads the pages you point it at and writes the report to a local folder; that is all.
+No telemetry and no accounts. age-anything loads the pages you point it at and writes the report to a local folder. The only other network traffic is a one-time download of a headless Chromium (about 100 MB, from Playwright's CDN), and only if you have no Chrome or Edge installed.
+
+Two cases send data elsewhere, but only because you set them up:
+
+- **The GitHub Action** uploads the report as a workflow artifact and, if enabled, sends SARIF to code scanning.
+- **Agent mode** returns screenshots and page text to your AI agent, so they reach whichever model provider your agent uses.
+
+How agent mode protects your machine from hostile pages: [docs/agents.md](docs/agents.md#safety-what-the-mcp-server-will-and-wont-do).
 
 ## License
 

@@ -54,11 +54,29 @@ describe("MCP server", () => {
     expect(obs).toMatch(/Your memory \(3\/3\)/); // 80 y → 2.75 ≈ 3 chunks
     expect(obs).not.toContain("note 0");
     await client.callTool({ name: "age_note_friction", arguments: { session: id, note: "Day links too small to tap" } });
-    const end = await client.callTool({ name: "age_session_end", arguments: { session: id, success: false, outDir: "/tmp/age-anything-test" } });
+    const end = await client.callTool({ name: "age_session_end", arguments: { session: id, success: false, outDir: "smoke-report/mcp-test" } });
     const s = end.structuredContent as { clicks: number; misses: number; simulatedSeconds: number; friction: unknown[] };
     expect(s.clicks).toBe(6);
     expect(s.misses).toBeGreaterThan(0);
     expect(s.simulatedSeconds).toBeGreaterThan(5);
     expect(s.friction.length).toBe(1);
   }, 180_000);
+
+  // research/reviews/security.md #1, #7: an agent steered by a hostile page
+  // must not be able to read local secrets, reach metadata services, or write
+  // outside the project.
+  it("refuses file reads outside the project, metadata hosts, other schemes and outside paths", async () => {
+    const tries = [
+      { name: "age_session_start", arguments: { url: "file:///etc/passwd", task: "x" } },
+      { name: "age_session_start", arguments: { url: "http://169.254.169.254/latest/meta-data/", task: "x" } },
+      { name: "age_audit", arguments: { url: "javascript:alert(1)" } },
+      { name: "age_audit", arguments: { url: "https://example.com", outDir: "../../outside" } },
+      { name: "age_compare", arguments: { before: "/etc/passwd", after: "/etc/hosts" } },
+    ];
+    for (const t of tries) {
+      const r = await client.callTool(t);
+      expect(r.isError, JSON.stringify(t)).toBe(true);
+      expect(textOf(r)).not.toMatch(/root:|localhost/);
+    }
+  }, 60_000);
 });

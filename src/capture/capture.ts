@@ -9,7 +9,9 @@ import type { Browser, BrowserContext, Page } from "playwright-core";
 import type { DeviceProfile } from "../science/devices.ts";
 import type { RgbaImage } from "../sim/image.ts";
 import { decodePng } from "../util/png.ts";
-import { type Calibration, captureCalibration, dominantFont } from "./calibration.ts";
+import { STEP_MS, withDeadline } from "../util/deadline.ts";
+import { type Calibration, captureCalibration, collectFontFaces, dominantFont } from "./calibration.ts";
+import { CLI_POLICY, guardContext, type UrlPolicy } from "./urlpolicy.ts";
 import type { PageFacts } from "./facts.ts";
 import { extractFacts, initScript, resetMutations } from "./inpage.ts";
 
@@ -27,6 +29,8 @@ export interface CaptureOptions {
   colorScheme?: "light" | "dark";
   locale?: string;
   log?: (m: string) => void;
+  /** Which URLs may load (default: the CLI policy, which allows local files). */
+  policy?: UrlPolicy;
 }
 
 export interface Capture {
@@ -41,7 +45,11 @@ export interface Capture {
   timings: Record<string, number>;
 }
 
-export async function newContext(browser: Browser, device: DeviceProfile, opts: { colorScheme?: "light" | "dark"; locale?: string } = {}): Promise<BrowserContext> {
+export async function newContext(
+  browser: Browser,
+  device: DeviceProfile,
+  opts: { colorScheme?: "light" | "dark"; locale?: string; policy?: UrlPolicy } = {},
+): Promise<BrowserContext> {
   const ua = (
     await browser.newPage().then(async (p) => {
       const u = await p.evaluate(() => navigator.userAgent);
@@ -65,6 +73,7 @@ export async function newContext(browser: Browser, device: DeviceProfile, opts: 
     reducedMotion: "no-preference",
     serviceWorkers: "block",
   });
+  await guardContext(ctx, opts.policy ?? CLI_POLICY);
   await ctx.addInitScript(initScript);
   return ctx;
 }
@@ -79,16 +88,20 @@ async function settle(page: Page, ms: number) {
 
 /** Scroll through the page so lazy-loaded content appears, then return to top. */
 async function warmLazyContent(page: Page, maxHeight: number) {
-  await page.evaluate(async (maxH) => {
-    const step = Math.max(200, Math.floor(window.innerHeight * 0.8));
-    const limit = Math.min(maxH, document.documentElement.scrollHeight);
-    for (let y = 0; y < limit; y += step) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 60));
-    }
-    window.scrollTo(0, 0);
-    await new Promise((r) => setTimeout(r, 150));
-  }, maxHeight);
+  await withDeadline(
+    page.evaluate(async (maxH) => {
+      const step = Math.max(200, Math.floor(window.innerHeight * 0.8));
+      const limit = Math.min(maxH, document.documentElement.scrollHeight);
+      for (let y = 0; y < limit; y += step) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      window.scrollTo(0, 0);
+      await new Promise((r) => setTimeout(r, 150));
+    }, maxHeight),
+    STEP_MS,
+    "Scrolling through the page",
+  );
 }
 
 export async function capturePage(page: Page, url: string, opts: CaptureOptions): Promise<Capture> {
@@ -105,16 +118,16 @@ export async function capturePage(page: Page, url: string, opts: CaptureOptions)
   await warmLazyContent(page, maxPageHeight);
   await settle(page, 2500);
   // Watch for content that moves on its own (carousels, tickers).
-  await page.evaluate(resetMutations);
+  await withDeadline(page.evaluate(resetMutations), STEP_MS, "Preparing the page");
   const watch = opts.motionWatchMs ?? 4000;
   await page.waitForTimeout(watch);
   const t1 = performance.now();
-  const facts = await page.evaluate(extractFacts, { maxTexts: 4000, maxTargets: 2500, observedMs: watch });
+  const facts = await withDeadline(page.evaluate(extractFacts, { maxTexts: 4000, maxTargets: 2500, observedMs: watch }), STEP_MS * 2, "Reading the page");
   facts.url = url;
   timings.extract = performance.now() - t1;
 
   const t2 = performance.now();
-  const viewport = decodePng(await page.screenshot({ type: "png", animations: "disabled", caret: "hide" }));
+  const viewport = decodePng(await page.screenshot({ type: "png", animations: "disabled", caret: "hide", timeout: STEP_MS }));
   const fullH = Math.min(facts.pageHeight, maxPageHeight);
   const fullPage = decodePng(
     await page.screenshot({
@@ -122,6 +135,7 @@ export async function capturePage(page: Page, url: string, opts: CaptureOptions)
       fullPage: true,
       animations: "disabled",
       caret: "hide",
+      timeout: STEP_MS * 2,
       clip: { x: 0, y: 0, width: facts.viewport.width, height: Math.max(facts.viewport.height, fullH) },
     }),
   );
@@ -133,14 +147,30 @@ export async function capturePage(page: Page, url: string, opts: CaptureOptions)
     const maxY = Math.max(0, Math.min(facts.pageHeight, maxPageHeight) - facts.viewport.height);
     for (let i = 0; i < n; i++) {
       const y = n === 1 ? 0 : Math.round((maxY * i) / (n - 1));
-      await page.evaluate((yy) => window.scrollTo(0, yy), y);
+      await withDeadline(
+        page.evaluate((yy) => window.scrollTo(0, yy), y),
+        STEP_MS,
+        "Scrolling",
+      );
       await page.waitForTimeout(120);
-      scrollFrames.push({ y, image: decodePng(await page.screenshot({ type: "png", animations: "disabled", caret: "hide" })) });
+      scrollFrames.push({ y, image: decodePng(await page.screenshot({ type: "png", animations: "disabled", caret: "hide", timeout: STEP_MS })) });
     }
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await withDeadline(
+      page.evaluate(() => window.scrollTo(0, 0)),
+      STEP_MS,
+      "Scrolling",
+    );
   }
   const t3 = performance.now();
-  const calibration = await captureCalibration(page, dominantFont(facts.texts));
+  const fontFaces = await collectFontFaces(page).catch(() => [] as string[]);
+  const d = opts.device;
+  const calibration = await captureCalibration(
+    page.context().browser()!,
+    { viewport: d.viewportCss, deviceScaleFactor: d.captureScale, isMobile: d.kind === "phone" || d.kind === "tablet", hasTouch: d.input === "touch" },
+    dominantFont(facts.texts),
+    fontFaces,
+    opts.policy ?? CLI_POLICY,
+  );
   timings.calibration = performance.now() - t3;
   return { facts, viewport, fullPage, calibration, fullPageCssHeight: fullPage.height / opts.device.captureScale, scrollFrames, timings };
 }
