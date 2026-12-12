@@ -1,0 +1,48 @@
+/** The complete, JSON-serialisable result of auditing one page with one
+ * age profile on one device. This is also the schema of `report.json`. */
+import type { Domain, Finding } from "./types.ts";
+
+export interface SimSummaryItem {
+  key: string;
+  label: { en: string; ja: string };
+  value: string;
+  citations: string[];
+}
+
+export interface ScoreBreakdown {
+  overall: number;
+  byDomain: Record<Domain, number>;
+  /** How the score was computed, in one sentence, for the report. */
+  method: string;
+}
+
+export interface AuditImages {
+  /** Paths relative to the report directory. */
+  viewportYou?: string;
+  viewportAged?: string;
+  fullYou?: string;
+  fullAged?: string;
+  sideBySide?: string;
+  gif?: string;
+  mp4?: string;
+  /** Per-finding crops keyed by finding id. */
+  crops: Record<string, { you: string; aged: string }>;
+}
+
+export interface AuditResultJson {
+  schemaVersion: 1;
+  tool: { name: "age-anything"; version: string };
+  url: string;
+  title: string;
+  lang: string;
+  generatedAt: string;
+  profile: { id: string; age: number; label: { en: string; ja: string }; conditions: string[] };
+  device: { id: string; label: { en: string; ja: string }; viewingDistanceCm: number; input: "mouse" | "touch" };
+  score: ScoreBreakdown;
+  findings: Finding[];
+  simulation: SimSummaryItem[];
+  images: AuditImages;
+  stats: { texts: number; targets: number; media: number; pageHeightCss: number; truncated: boolean };
+  timingsMs: Record<string, number>;
+  warnings: string[];
+}

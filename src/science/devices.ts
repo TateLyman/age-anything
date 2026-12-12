@@ -57,7 +57,7 @@ export const DEVICES: Record<string, DeviceProfile> = {
     viewingDistanceCm: 60,
     displayWhiteCdM2: 250,
     input: "mouse",
-    sourceKeys: ["devices-monitor-geometry", "viewing-distance-desktop"],
+    sourceKeys: [],
   },
   laptop: {
     id: "laptop",
@@ -70,7 +70,7 @@ export const DEVICES: Record<string, DeviceProfile> = {
     viewingDistanceCm: 50,
     displayWhiteCdM2: 300,
     input: "mouse",
-    sourceKeys: ["devices-monitor-geometry", "viewing-distance-desktop"],
+    sourceKeys: [],
   },
   phone: {
     id: "phone",
@@ -85,7 +85,7 @@ export const DEVICES: Record<string, DeviceProfile> = {
     viewingDistanceCm: 32,
     displayWhiteCdM2: 500,
     input: "touch",
-    sourceKeys: ["devices-phone-geometry", "viewing-distance-phone"],
+    sourceKeys: ["bababekova2011"],
   },
   tablet: {
     id: "tablet",
@@ -98,6 +98,6 @@ export const DEVICES: Record<string, DeviceProfile> = {
     viewingDistanceCm: 40,
     displayWhiteCdM2: 500,
     input: "touch",
-    sourceKeys: ["devices-phone-geometry", "viewing-distance-phone"],
+    sourceKeys: ["bababekova2011"],
   },
 };
