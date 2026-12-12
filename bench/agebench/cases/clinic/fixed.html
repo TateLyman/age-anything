@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riverside Clinic — Book an appointment (AgeBench: fixed)</title>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#1a1a1a;font-size:20px;line-height:1.6}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:2px solid #ccc;flex-wrap:wrap}
+nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;margin:0 4px;border:2px solid #0b4f9c;border-radius:8px;color:#0b4f9c;text-decoration:underline;font-weight:700}
+.hero{background:#e8f0f8;padding:24px;font-size:24px}
+main{max-width:720px;margin:0 auto;padding:16px}
+label{display:block;font-weight:700;margin-top:16px}
+input{font-size:20px;padding:10px;min-height:48px;width:100%;box-sizing:border-box;border:2px solid #555}
+.days{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.days button,.cta{font-size:20px;min-height:52px;min-width:88px;padding:8px 16px;border:2px solid #0b4f9c;background:#fff;color:#0b4f9c;border-radius:8px;font-weight:700}
+.cta{background:#0b4f9c;color:#fff;margin-top:24px}
+.ja{font-size:18px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+<strong>Riverside Clinic</strong>
+<nav aria-label="Main"><a href="#search">Search</a><a href="#menu">Menu</a><a href="#settings">Settings</a></nav>
+</header>
+<div class="hero"><p>Flu shots are now available. We are also open on weekends.</p></div>
+<main>
+<h1>Book an appointment</h1>
+<p>Choose a day, fill in your details, and press “Book”. We will call you to confirm.</p>
+<form onsubmit="return false">
+<label for="n">Full name</label><input id="n" autocomplete="name">
+<label for="d">Date of birth</label><input id="d" autocomplete="bday">
+<label for="p">Phone number</label><input id="p" autocomplete="tel">
+<div class="days" role="group" aria-label="Day"><button type="button">Monday</button><button type="button">Tuesday</button><button type="button">Wednesday</button><button type="button">Thursday</button><button type="button">Friday</button></div>
+<button class="cta" type="submit">Book</button>
+</form>
+<p>If you cancel less than 24 hours before your visit, there may be a fee.</p>
+<p class="ja" lang="ja">予約が終わると、受付番号が表示されます。</p>
+</main>
+</body>
+</html>

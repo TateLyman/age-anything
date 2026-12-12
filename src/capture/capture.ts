@@ -7,6 +7,7 @@
  */
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import type { PageFacts } from "./facts.ts";
+import { type Calibration, captureCalibration, dominantFont } from "./calibration.ts";
 import { extractFacts, initScript, resetMutations } from "./inpage.ts";
 import type { DeviceProfile } from "../science/devices.ts";
 import { decodePng } from "../util/png.ts";
@@ -35,6 +36,8 @@ export interface Capture {
   /** The full-page image covers page y ∈ [0, fullPageCssHeight). */
   fullPageCssHeight: number;
   scrollFrames: { y: number; image: RgbaImage }[];
+  /** Reference text rendered on the same device (see calibration.ts). */
+  calibration?: Calibration;
   timings: Record<string, number>;
 }
 
@@ -129,5 +132,8 @@ export async function capturePage(page: Page, url: string, opts: CaptureOptions)
     }
     await page.evaluate(() => window.scrollTo(0, 0));
   }
-  return { facts, viewport, fullPage, fullPageCssHeight: fullPage.height / opts.device.captureScale, scrollFrames, timings };
+  const t3 = performance.now();
+  const calibration = await captureCalibration(page, dominantFont(facts.texts));
+  timings.calibration = performance.now() - t3;
+  return { facts, viewport, fullPage, calibration, fullPageCssHeight: fullPage.height / opts.device.captureScale, scrollFrames, timings };
 }

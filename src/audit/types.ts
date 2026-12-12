@@ -69,6 +69,8 @@ export interface Finding {
   citations: string[];
   /** Number of page elements this (grouped) finding covers. */
   count: number;
+  /** Up to 25 affected elements (worst first), for SARIF and agent mode. */
+  instances?: { selector: string; rect: Rect; excerpt?: string; value?: number }[];
   /** Confidence that this is a real problem (0..1), to support precision
    * trade-offs in AgeBench. */
   confidence: number;
