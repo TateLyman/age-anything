@@ -1,0 +1,5 @@
+participant,page,element,type
+P01,A,e1,vision
+P01,A,e2,motor
+P02,A,e1,vision
+P02,B,e1,understanding

@@ -1,0 +1,5 @@
+participant,page,task,success,score
+P01,A,T1,yes,90
+P01,B,T2,no,40
+P02,A,T1,yes,50
+P02,B,T2,no,60

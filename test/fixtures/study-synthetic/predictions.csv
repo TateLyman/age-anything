@@ -1,0 +1,7 @@
+predictor,page,element,type
+sim,A,e1,vision
+sim,A,e3,vision
+sim,B,e1,understanding
+sim,B,e2,motor
+axe,A,e1,motor
+axe,A,e2,motor
