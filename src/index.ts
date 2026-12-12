@@ -19,7 +19,7 @@ export { launchBrowser } from "./capture/browser.ts";
 export { capturePage, newContext } from "./capture/capture.ts";
 export type { PageFacts } from "./capture/facts.ts";
 export { captureFromPng } from "./capture/screenshot.ts";
-export { badgeSvg, shieldsEndpoint, tierFor } from "./report/badge.ts";
+export { badgeSvg, shieldsEndpoint, tierFor, worstSeverity } from "./report/badge.ts";
 export { renderHtml } from "./report/html.ts";
 export { toSarif } from "./report/sarif.ts";
 export { writeReport } from "./report/write.ts";

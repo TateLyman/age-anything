@@ -110,3 +110,14 @@ Each entry records a choice, the alternatives we considered, and why we chose as
 ### D-17 · No medical claims, no telemetry (2026-12-12)
 
 - **Choice:** every report, the README and the NOTICE say this is a design and research tool that simulates a typical healthy person, not a diagnosis. Nothing is sent anywhere. There is no analytics and no update check. The only network traffic is loading the pages you ask for.
+
+### D-18 · Domains with nothing to check are "not checked", not 100 (2026-12-12)
+
+- **Choice:** a domain is *not tested* when the page gives its rules nothing to examine: hearing with no audio or video, pointing with no controls, seeing or understanding with no text or controls (`testedDomains` in `src/audit/score.ts`). A domain with any finding always counts as tested. An untested domain keeps a domain score of 100 in `report.json` (nothing was found), is listed in `score.notTested`, is shown as "Not checked" in every report, and is left out of the overall score. The remaining weights are renormalised so they still sum to 1. If nothing at all was tested, the overall score is 100 and every domain is listed.
+- **Why:** an independent review (research/reviews/a11y-ux-ja.md, B3) found "Hearing 100 · 0 issues" on pages with no media. This looked like a tested, perfect result and raised the overall score by up to 10 points for simply having no video.
+- **Trade-off:** pages with and without media are now scored over different domain sets, so the overall score of a page can move when a video is added even if the video is perfect. We accept this, because the alternative rewards absence. With the tested set fixed, adding a finding still never raises the score (property-tested).
+
+### D-19 · The tier word is capped by the worst finding (2026-12-12)
+
+- **Choice:** any critical finding caps the tier at "Needs work"; any serious finding caps it at "Mostly ready". The number is unchanged. Badges, the HTML report, summary.md and the terminal all use `tierFor(score, worstSeverity)` in `src/report/badge.ts`.
+- **Why:** the review (B4) found a page scored 87 "Age-Ready" while it had a critical finding (38 % of taps miss one link). Because the score is a mean over domains and `log2(count)` dampens repeats, one severe barrier can hide behind a high number. The tier word is what people repeat, so it must never contradict the findings.

@@ -20,7 +20,7 @@ import type { AuditResultJson } from "../audit/result.ts";
 import { RULE_METAS } from "../audit/rules/index.ts";
 import { cropRgba, type RgbaImage } from "../sim/image.ts";
 import { encodePng } from "../util/png.ts";
-import { badgeSvg, shieldsEndpoint } from "./badge.ts";
+import { badgeSvg, shieldsEndpoint, worstSeverity } from "./badge.ts";
 import { renderHtml } from "./html.ts";
 import { composeMedia } from "./media.ts";
 import { toSarif } from "./sarif.ts";
@@ -136,8 +136,9 @@ export async function writeReport(run: AuditRun, o: WriteOptions): Promise<Writt
   await writeFile(json, `${JSON.stringify(results.length === 1 ? main : results, null, 2)}\n`);
   await writeFile(sarif, `${JSON.stringify(toSarif(results, RULE_METAS), null, 2)}\n`);
   await writeFile(join(o.outDir, "summary.md"), summaryMarkdown(results));
-  await writeFile(join(o.outDir, "badge.svg"), badgeSvg(main.score.overall, String(main.profile.age)));
-  await writeFile(join(o.outDir, "badge.json"), `${JSON.stringify(shieldsEndpoint(main.score.overall, String(main.profile.age)))}\n`);
+  const worst = worstSeverity(main.findings);
+  await writeFile(join(o.outDir, "badge.svg"), badgeSvg(main.score.overall, String(main.profile.age), worst));
+  await writeFile(join(o.outDir, "badge.json"), `${JSON.stringify(shieldsEndpoint(main.score.overall, String(main.profile.age), worst))}\n`);
   return { outDir: o.outDir, html, json, sarif, results, mediaError };
 }
 

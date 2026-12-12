@@ -15,7 +15,7 @@
 import type { AuditResultJson } from "../audit/result.ts";
 import type { Domain, Finding, L10n, Severity } from "../audit/types.ts";
 import { CITATIONS } from "../science/citations.ts";
-import { tierFor } from "./badge.ts";
+import { tierFor, worstSeverity } from "./badge.ts";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -39,10 +39,9 @@ const DOMAIN_LABEL: Record<Domain, L10n> = {
   hearing: { en: "Hearing", ja: "聞こえ" },
 };
 
-function scoreRing(score: number): string {
+function scoreRing(score: number, tier: ReturnType<typeof tierFor>): string {
   const r = 70;
   const c = 2 * Math.PI * r;
-  const tier = tierFor(score);
   return `<svg class="ring" viewBox="0 0 180 180" role="img" aria-label="Score ${Math.round(score)} / 100">
 <circle cx="90" cy="90" r="${r}" fill="none" stroke="#d9dde3" stroke-width="18"/>
 <circle cx="90" cy="90" r="${r}" fill="none" stroke="${tier.color}" stroke-width="18" stroke-linecap="butt"
@@ -92,7 +91,7 @@ function fmt(v: number): string {
 export function renderHtml(results: AuditResultJson[], opts: { lang: "en" | "ja" }): string {
   const main = results[0]!;
   const profileLabel = main.profile.label;
-  const tier = tierFor(main.score.overall);
+  const tier = tierFor(main.score.overall, worstSeverity(main.findings));
   const sorted = [...main.findings];
   const top = sorted.slice(0, 5);
   const imgs = main.images;
@@ -204,7 +203,7 @@ footer{margin:3rem 0 2rem;color:var(--muted);font-size:.9rem;border-top:2px soli
 <p class="url">${esc(main.title)} — <a href="${esc(main.url)}">${esc(main.url)}</a><br>${t(main.device.label)} · ${new Date(main.generatedAt).toISOString().slice(0, 16).replace("T", " ")} UTC</p>
 
 <section class="hero" aria-labelledby="score-h">
-<div>${scoreRing(main.score.overall)}</div>
+<div>${scoreRing(main.score.overall, tier)}</div>
 <div>
 <h2 id="score-h" style="border:0;margin:0;padding:0">${T("Age-Readiness score", "高齢者対応スコア")}</h2>
 <p class="tier">${esc(tier.label)} — ${Math.round(main.score.overall)} / 100</p>

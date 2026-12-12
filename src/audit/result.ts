@@ -12,6 +12,10 @@ export interface SimSummaryItem {
 export interface ScoreBreakdown {
   overall: number;
   byDomain: Record<Domain, number>;
+  /** Domains the page gave the rules nothing to examine (e.g. hearing on a
+   * page without audio or video). Their byDomain value is 100, but they are
+   * left out of `overall` and reports show them as "not checked". */
+  notTested?: Domain[];
   /** How the score was computed, in one sentence, for the report. */
   method: string;
 }

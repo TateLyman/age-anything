@@ -27,7 +27,7 @@ import type { LegibilityReference, RuleContext } from "./context.ts";
 import { type AgeProfile, EXTRAPOLATION_AGE, profileFor } from "./profiles.ts";
 import type { AuditResultJson } from "./result.ts";
 import { ALL_RULES } from "./rules/index.ts";
-import { score } from "./score.ts";
+import { score, testedDomains } from "./score.ts";
 import { simulationSummary } from "./simsummary.ts";
 import type { Finding } from "./types.ts";
 
@@ -188,7 +188,7 @@ export function auditCapture(capture: Capture, o: AuditOptions, light: LightLeve
       generatedAt: new Date().toISOString(),
       profile: { id: profile.id, age: profile.age, label: profile.label, conditions: profile.conditions },
       device: { id: o.device.id, label: o.device.label, viewingDistanceCm: o.device.viewingDistanceCm, input: o.device.input },
-      score: score(findings),
+      score: score(findings, { tested: testedDomains(capture.facts) }),
       findings,
       simulation: simulationSummary(profile, o.device, summary, light),
       images: { crops: {} },

@@ -18,7 +18,7 @@ import { DEFAULT_AGE, parseAges } from "./audit/profiles.ts";
 import { ALL_RULES } from "./audit/rules/index.ts";
 import { launchBrowser } from "./capture/browser.ts";
 import { captureFromPng } from "./capture/screenshot.ts";
-import { tierFor } from "./report/badge.ts";
+import { tierFor, worstSeverity } from "./report/badge.ts";
 import { writeReport } from "./report/write.ts";
 import { DEVICES } from "./science/devices.ts";
 import { AMBIENT, type Correction } from "./science/vision.ts";
@@ -87,7 +87,7 @@ function printSummary(run: AuditRun, outHtml: string, lang: "en" | "ja") {
   for (const pr of run.runs) {
     const r = pr.result;
     const s = r.score.overall;
-    const tier = tierFor(s);
+    const tier = tierFor(s, worstSeverity(r.findings));
     console.log(`\n${bold(L(r.profile.label))} ${dim(`· ${L(r.device.label)}`)}`);
     console.log(
       `  ${bold(`${Math.round(s)}/100`)}  ${tier.label}   ${dim(
