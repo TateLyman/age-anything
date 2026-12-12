@@ -92,6 +92,7 @@ export const jargon: Rule = {
   run(ctx) {
     const seen = new Map<string, { plain: string; n: number; ex: string; sel: string; rect: Finding["rect"] }>();
     for (const t of ctx.facts.texts) {
+      if (t.quoted) continue; // quoting someone else's words is not writing them
       for (const h of findJargon(t.text)) {
         const s = seen.get(h.term);
         if (s) s.n++;
@@ -353,6 +354,7 @@ export const kanjiDensity: Rule = {
   run(ctx) {
     const inst: Instance[] = [];
     for (const t of ctx.facts.texts) {
+      if (t.quoted) continue;
       const s = scriptStats(t.text);
       if (!s.isJapanese || s.chars < 12) continue;
       if (s.longestKanjiRun < 8 && !(s.kanjiRatio > 0.6 && s.chars > 30)) continue;

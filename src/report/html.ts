@@ -72,7 +72,7 @@ function findingCard(f: Finding, crops: AuditResultJson["images"]["crops"], prof
   return `<article class="finding sev-${f.severity}" id="f-${esc(f.id)}">
 <header><p class="sev"><span aria-hidden="true">${SEV_SHAPE[f.severity]}</span> ${t(SEV_LABEL[f.severity])} · ${t(DOMAIN_LABEL[f.domain])}${f.count > 1 ? ` · ${T(`${f.count} places`, `${f.count}か所`)}` : ""}</p>
 <h3><span class="num">${idx}.</span> ${t(f.title)}</h3>
-${f.excerpt ? `<p class="excerpt">“${esc(f.excerpt)}”</p>` : ""}</header>
+${f.excerpt ? `<p class="excerpt"><q>${esc(f.excerpt)}</q></p>` : ""}</header>
 ${crop ? `<div class="crops"><figure><img src="${esc(crop.you)}" alt="" loading="lazy"><figcaption>${T("You", "あなた")}</figcaption></figure><figure><img src="${esc(crop.aged)}" alt="" loading="lazy"><figcaption>${t(profileLabel)}</figcaption></figure></div>` : ""}
 <p>${t(f.description)}</p>
 <p class="fix"><strong>${T("How to fix:", "直し方：")}</strong> ${t(f.fix)}</p>
@@ -162,7 +162,11 @@ h3{font-size:1.2rem;margin:.2rem 0 .4rem;line-height:1.35}
 .compare figure{margin:0}.compare figcaption,.crops figcaption{font-weight:700;margin-top:.3rem}
 .compare[data-view=you] .aged,.compare[data-view=aged] .you{display:none}
 .compare[data-view=you] .pair,.compare[data-view=aged] .pair{grid-template-columns:1fr}
-.media-links{display:flex;flex-wrap:wrap;gap:1rem;margin-top:.6rem}
+.media-links{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:.6rem}
+/* Our own dogfooding (age 85, phone) flagged small link targets: every link
+   that is not inside running text gets at least a 52 px tall tap area. */
+.media-links a,.toplist a,.refs a,footer a,.url a{display:inline-flex;align-items:center;min-height:52px;padding:0 .2rem}
+q{quotes:"“" "”" "‘" "’"}:lang(ja) q{quotes:"「" "」" "『" "』"}
 .toplist{padding-left:1.4rem}.toplist li{margin:.4rem 0}
 .finding{background:var(--card);border:2px solid var(--line);border-left-width:10px;border-radius:10px;padding:1rem 1.2rem;margin:1rem 0}
 .sev-critical{border-left-color:#b0161e}.sev-serious{border-left-color:#9a4a00}.sev-moderate{border-left-color:#5b6500}.sev-minor{border-left-color:#4a5560}
@@ -224,7 +228,7 @@ ${imgs.viewportAged ? `<figure class="aged"><img src="${esc(imgs.viewportAged)}"
 
 <section aria-labelledby="top-h">
 <h2 id="top-h">${T("Fix these first", "まず直すべき点")}</h2>
-${top.length ? `<ol class="toplist">${top.map((f) => `<li><a href="#f-${esc(f.id)}">${t(f.title)}</a>${f.excerpt ? ` — “${esc(f.excerpt.slice(0, 60))}”` : ""}</li>`).join("")}</ol>` : `<p>${T("No problems found for this profile.", "このプロファイルでは問題は見つかりませんでした。")}</p>`}
+${top.length ? `<ol class="toplist">${top.map((f) => `<li><a href="#f-${esc(f.id)}">${t(f.title)}</a>${f.excerpt ? ` — <q>${esc(f.excerpt.slice(0, 60))}</q>` : ""}</li>`).join("")}</ol>` : `<p>${T("No problems found for this profile.", "このプロファイルでは問題は見つかりませんでした。")}</p>`}
 </section>
 
 ${otherProfiles}

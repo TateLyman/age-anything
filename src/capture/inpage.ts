@@ -252,6 +252,7 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
       lines: Math.max(1, Math.round((y1 - y0) / lh)),
       selector: cssPath(el),
       hasRuby: !!el.closest("ruby") || !!el.querySelector?.("ruby"),
+      quoted: !!el.closest("q,blockquote"),
     });
   }
   // Placeholders are text too (and a classic older-adult trap).

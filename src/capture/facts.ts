@@ -52,6 +52,8 @@ export interface TextBlock {
   selector: string;
   /** Text has ruby (furigana) annotation. */
   hasRuby: boolean;
+  /** Inside <q> or <blockquote>: someone else's words, quoted. Plain-language rules skip it. */
+  quoted?: boolean;
 }
 
 export interface Target {
