@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>age-anything study: session capture</title>
+<!--
+  Offline observer tool. Open this file in any browser. No network requests:
+  everything is kept in this browser's localStorage, and you export CSV files
+  at the end of each session. No names are recorded, only participant codes.
+-->
+<style>
+  :root { --ink:#111; --muted:#444; --line:#888; --accent:#0b4f8a; --ok:#11622f; --bad:#8a1c1c; }
+  * { box-sizing: border-box; }
+  body { font: 20px/1.5 system-ui, "BIZ UDPGothic", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; color: var(--ink); margin: 0; background: #fff; }
+  main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.3rem; border-top: 2px solid var(--line); padding-top: .8rem; margin-top: 2rem; }
+  label { display: block; font-weight: 700; margin: .8rem 0 .2rem; }
+  input, select, textarea { font: inherit; padding: .5rem .6rem; border: 2px solid var(--line); border-radius: 8px; width: 100%; min-height: 52px; }
+  textarea { min-height: 6rem; }
+  button { font: inherit; font-weight: 700; min-height: 56px; min-width: 56px; padding: .4rem 1rem; border-radius: 10px; border: 2px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; margin: .2rem .3rem .2rem 0; }
+  button.primary { background: var(--accent); color: #fff; }
+  button[aria-pressed="true"] { background: var(--accent); color: #fff; outline: 3px solid #000; outline-offset: 2px; }
+  :focus-visible { outline: 4px solid #b35c00; outline-offset: 3px; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .big { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .note { background: #fff7e6; border: 2px solid #e5c07b; border-radius: 10px; padding: .6rem .9rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 1rem; } th, td { border: 1px solid var(--line); padding: .3rem .5rem; text-align: left; }
+  fieldset { border: 2px solid var(--line); border-radius: 10px; margin: .8rem 0; } legend { font-weight: 700; padding: 0 .3rem; }
+  @media (forced-colors: active) { button[aria-pressed="true"] { border: 4px double ButtonText; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Session capture</h1>
+<p class="note">For observers only. <strong>No names</strong>: use the participant code (e.g. P07). Data stays in this browser until you export it. Export at the end of every session.</p>
+
+<h2>1. Participant</h2>
+<div class="row">
+  <div style="flex:1 1 10rem"><label for="pid">Participant code</label><input id="pid" autocomplete="off" pattern="P[0-9]{2,3}" placeholder="e.g. P07"></div>
+  <div style="flex:1 1 10rem"><label for="ageband">Age band</label>
+    <select id="ageband"><option value="">choose</option><option>65-69</option><option>70-74</option><option>75-79</option><option>80-84</option><option>85+</option></select></div>
+  <div style="flex:1 1 10rem"><label for="lang">Session language</label><select id="lang"><option>en</option><option>ja</option></select></div>
+</div>
+<div class="row">
+  <div style="flex:1 1 12rem"><label for="device">Device (model)</label><input id="device"></div>
+  <div style="flex:1 1 8rem"><label for="distance">Viewing distance (cm)</label><input id="distance" type="number" inputmode="numeric" min="10" max="100"></div>
+  <div style="flex:1 1 12rem"><label for="glasses">Glasses worn</label>
+    <select id="glasses"><option value="">choose</option><option>none</option><option>readers</option><option>progressive</option><option>bifocal</option><option>distance only</option><option>other</option></select></div>
+  <div style="flex:1 1 10rem"><label for="textsize">Text-size setting</label><input id="textsize" placeholder="e.g. default, large"></div>
+</div>
+<fieldset><legend>Self-reported eye conditions (tick any)</legend>
+  <div class="row" id="conditions">
+    <label><input type="checkbox" value="cataract" style="width:auto;min-height:auto"> cataract</label>
+    <label><input type="checkbox" value="glaucoma" style="width:auto;min-height:auto"> glaucoma</label>
+    <label><input type="checkbox" value="amd" style="width:auto;min-height:auto"> macular degeneration</label>
+    <label><input type="checkbox" value="diabetic" style="width:auto;min-height:auto"> diabetic eye disease</label>
+    <label><input type="checkbox" value="other" style="width:auto;min-height:auto"> other</label>
+  </div>
+</fieldset>
+
+<h2>2. Task</h2>
+<div class="row">
+  <div style="flex:1 1 8rem"><label for="task">Task ID</label><select id="task"></select></div>
+  <div style="flex:1 1 12rem"><label for="variant">Page version</label><select id="variant"><option>broken</option><option>fixed</option><option>real</option><option>practice</option></select></div>
+</div>
+<p class="row" aria-live="polite"><span class="big" id="clock">0:00</span>
+  <button type="button" class="primary" id="start">Start</button><button type="button" id="stop">Stop</button></p>
+
+<fieldset><legend>Counts during the task</legend>
+  <div class="row"><span>Mis-taps (touched something else): <strong id="mistapsN">0</strong></span>
+    <button type="button" data-count="mistaps" data-d="1" aria-label="Add a mis-tap">＋1</button>
+    <button type="button" data-count="mistaps" data-d="-1" aria-label="Remove a mis-tap">−1</button></div>
+  <div class="row"><span>Help given: <strong id="helpN">0</strong></span>
+    <button type="button" data-count="help" data-d="1" aria-label="Add a help">＋1</button>
+    <button type="button" data-count="help" data-d="-1" aria-label="Remove a help">−1</button></div>
+</fieldset>
+
+<fieldset><legend>Problem seen (add as many as happen)</legend>
+  <label for="pelement">Element (visible text or short description)</label><input id="pelement">
+  <label for="ptype">Kind</label>
+  <select id="ptype"><option>vision</option><option>motor</option><option>understanding</option><option>hearing</option><option>other</option></select>
+  <label for="pnote">What happened (participant's words if possible)</label><textarea id="pnote"></textarea>
+  <button type="button" id="addProblem">Add problem</button>
+  <p aria-live="polite" id="problemMsg"></p>
+</fieldset>
+
+<fieldset><legend>Outcome</legend>
+  <div class="row" role="group" aria-label="Success" id="success">
+    <button type="button" data-v="yes" aria-pressed="false">Yes</button><button type="button" data-v="partial" aria-pressed="false">Partial</button><button type="button" data-v="no" aria-pressed="false">No</button></div>
+  <label for="seq">Single Ease Question (1 very difficult – 7 very easy)</label>
+  <select id="seq"><option value="">choose</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
+  <p><button type="button" class="primary" id="saveTask">Save task</button></p>
+  <p aria-live="polite" id="saveMsg"></p>
+</fieldset>
+
+<h2>3. Saved this session</h2>
+<table><thead><tr><th scope="col">Participant</th><th scope="col">Task</th><th scope="col">Version</th><th scope="col">Seconds</th><th scope="col">Success</th><th scope="col">SEQ</th><th scope="col">Mis-taps</th><th scope="col">Problems</th></tr></thead><tbody id="saved"></tbody></table>
+
+<h2>4. Export</h2>
+<p><button type="button" class="primary" id="export">Download CSV files</button>
+   <button type="button" id="clear">Clear all data in this browser…</button></p>
+</main>
+<script>
+"use strict";
+const TASKS = ["T0","T1","T2","T3","T4","T5","T6","T7"];
+const KEY = "age-anything-study-v1";
+const $ = (id) => document.getElementById(id);
+const db = JSON.parse(localStorage.getItem(KEY) || '{"sessions":{},"tasks":[],"problems":[]}');
+const persist = () => localStorage.setItem(KEY, JSON.stringify(db));
+for (const t of TASKS) $("task").add(new Option(t, t));
+
+let t0 = 0, elapsed = 0, timer = 0, counts = { mistaps: 0, help: 0 }, success = "", pending = [];
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const tick = () => { $("clock").textContent = fmt(elapsed + (t0 ? (Date.now() - t0) / 1000 : 0)); };
+$("start").onclick = () => { if (!t0) { t0 = Date.now(); timer = setInterval(tick, 500); } };
+$("stop").onclick = () => { if (t0) { elapsed += (Date.now() - t0) / 1000; t0 = 0; clearInterval(timer); tick(); } };
+for (const b of document.querySelectorAll("[data-count]")) b.onclick = () => {
+  const k = b.dataset.count; counts[k] = Math.max(0, counts[k] + Number(b.dataset.d)); $(k + "N").textContent = counts[k];
+};
+for (const b of $("success").querySelectorAll("button")) b.onclick = () => {
+  success = b.dataset.v; for (const o of $("success").querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
+};
+$("addProblem").onclick = () => {
+  const element = $("pelement").value.trim(); if (!element) { $("problemMsg").textContent = "Please describe the element first."; $("pelement").focus(); return; }
+  pending.push({ element, type: $("ptype").value, note: $("pnote").value.trim(), atSeconds: Math.round(elapsed + (t0 ? (Date.now() - t0) / 1000 : 0)) });
+  $("pelement").value = ""; $("pnote").value = ""; $("problemMsg").textContent = `${pending.length} problem(s) noted for this task.`;
+};
+function sessionInfo() {
+  return { participant: $("pid").value.trim(), ageBand: $("ageband").value, lang: $("lang").value, device: $("device").value.trim(),
+    distanceCm: $("distance").value, glasses: $("glasses").value, textSize: $("textsize").value.trim(),
+    conditions: [...$("conditions").querySelectorAll("input:checked")].map((i) => i.value).join(";") };
+}
+$("saveTask").onclick = () => {
+  const s = sessionInfo();
+  if (!/^P\d{2,3}$/.test(s.participant)) { $("saveMsg").textContent = "Participant code must look like P07."; $("pid").focus(); return; }
+  if (!success) { $("saveMsg").textContent = "Please choose Yes, Partial or No."; return; }
+  $("stop").onclick();
+  db.sessions[s.participant] = s;
+  const task = $("task").value, variant = $("variant").value;
+  db.tasks.push({ participant: s.participant, task, variant, seconds: Math.round(elapsed), success, seq: $("seq").value, mistaps: counts.mistaps, help: counts.help, savedAt: new Date().toISOString() });
+  for (const p of pending) db.problems.push({ participant: s.participant, task, variant, ...p });
+  persist(); render();
+  $("saveMsg").textContent = `Saved ${task} for ${s.participant}.`;
+  elapsed = 0; counts = { mistaps: 0, help: 0 }; success = ""; pending = []; tick();
+  $("mistapsN").textContent = "0"; $("helpN").textContent = "0"; $("seq").value = ""; $("problemMsg").textContent = "";
+  for (const o of $("success").querySelectorAll("button")) o.setAttribute("aria-pressed", "false");
+  const i = TASKS.indexOf(task); if (i >= 0 && i < TASKS.length - 1) $("task").value = TASKS[i + 1];
+};
+function render() {
+  $("saved").replaceChildren(...db.tasks.map((t) => {
+    const tr = document.createElement("tr");
+    const n = db.problems.filter((p) => p.participant === t.participant && p.task === t.task && p.variant === t.variant).length;
+    for (const v of [t.participant, t.task, t.variant, t.seconds, t.success, t.seq, t.mistaps, n]) { const td = document.createElement("td"); td.textContent = String(v); tr.append(td); }
+    return tr;
+  }));
+}
+const csv = (rows) => {
+  if (!rows.length) return "";
+  const cols = Object.keys(rows[0]);
+  const q = (v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return [cols.join(","), ...rows.map((r) => cols.map((c) => q(r[c])).join(","))].join("\n") + "\n";
+};
+function download(name, text) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$("export").onclick = () => {
+  const stamp = new Date().toISOString().slice(0, 10);
+  download(`participants-${stamp}.csv`, csv(Object.values(db.sessions)));
+  download(`tasks-${stamp}.csv`, csv(db.tasks));
+  download(`observed-problems-${stamp}.csv`, csv(db.problems));
+};
+$("clear").onclick = () => { if (confirm("Delete ALL saved study data in this browser? Export first.")) { localStorage.removeItem(KEY); location.reload(); } };
+render(); tick();
+</script>
+</body>
+</html>
