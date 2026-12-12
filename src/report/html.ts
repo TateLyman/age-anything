@@ -333,7 +333,7 @@ export function renderHtml(results: AuditResultJson[], opts: { lang: "en" | "ja"
       }
     : { en: "", ja: "" };
   const method: L10n = {
-    en: `Each area (seeing, pointing and tapping, understanding, hearing) starts at 100. Every problem takes off points: critical 10, serious 5, moderate 2, minor 0.5, multiplied by how sure we are and by 1 + log₂ of the number of places it affects. The area score is 100 × exp(−points ÷ 25). The overall score is the weighted mean of the areas: seeing 35 %, pointing and tapping 30 %, understanding 25 %, hearing 10 %.${notTestedNote.en} The tier word is capped by the worst problem: any critical problem means at most “Needs work”, any serious problem at most “Mostly ready”.`,
+    en: `Each area (seeing, pointing and tapping, understanding, hearing) starts at 100. Every problem takes off points: critical 10, serious 5, moderate 2, minor 0.5, multiplied by how sure we are and by 1 + log₂ of the number of places it affects. The area score is 100 × exp(−points ÷ 25). The overall score is the weighted mean of the areas: seeing 35%, pointing and tapping 30%, understanding 25%, hearing 10%.${notTestedNote.en} The tier word is capped by the worst problem: any critical problem means at most “Needs work”, any serious problem at most “Mostly ready”.`,
     ja: `各分野（見え方、操作、分かりやすさ、聞こえ）は100点から始まります。問題ごとに、緊急10・重大5・中程度2・軽微0.5の点数に、確からしさと「1＋該当箇所数の2を底とする対数」を掛けて減点します。分野の点数は 100 × exp(−減点の合計 ÷ 25) です。全体の点数は、各分野の加重平均です（見え方35%、操作30%、分かりやすさ25%、聞こえ10%）。${notTestedNote.ja}評価の言葉は、最も重い問題で上限が決まります。緊急の問題が1つでもあれば「改善が必要」まで、重大な問題があれば「おおむね対応」までです。`,
   };
 
