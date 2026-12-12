@@ -88,15 +88,4 @@ export interface RuleMeta {
   uses: SimComponent[];
 }
 
-export type SimComponent =
-  | "acuity"
-  | "csf"
-  | "defocus"
-  | "lens"
-  | "scatter"
-  | "pupil"
-  | "color"
-  | "motor"
-  | "cognition"
-  | "hearing"
-  | "situational";
+export type SimComponent = "acuity" | "csf" | "defocus" | "lens" | "scatter" | "pupil" | "color" | "motor" | "cognition" | "hearing" | "situational";

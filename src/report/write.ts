@@ -16,9 +16,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
 import type { AuditRun } from "../audit/audit.ts";
-import { RULE_METAS } from "../audit/rules/index.ts";
 import type { AuditResultJson } from "../audit/result.ts";
-import { type RgbaImage, cropRgba } from "../sim/image.ts";
+import { RULE_METAS } from "../audit/rules/index.ts";
+import { cropRgba, type RgbaImage } from "../sim/image.ts";
 import { encodePng } from "../util/png.ts";
 import { badgeSvg, shieldsEndpoint } from "./badge.ts";
 import { renderHtml } from "./html.ts";
@@ -97,7 +97,16 @@ export async function writeReport(run: AuditRun, o: WriteOptions): Promise<Writt
       }
       try {
         log(`Composing media for age ${r.profile.age}`);
-        const m = await composeMedia(o.browser, pairs, { you: o.lang === "ja" ? "あなた" : "You", aged: o.lang === "ja" ? `${r.profile.age}歳（シミュレーション）` : `Age ${r.profile.age} (simulated)`, caption: `${r.url} — age-anything` }, { gif: wantAnim, mp4: wantAnim, panelWidth: Math.min(720, cap.facts.viewport.width) });
+        const m = await composeMedia(
+          o.browser,
+          pairs,
+          {
+            you: o.lang === "ja" ? "あなた" : "You",
+            aged: o.lang === "ja" ? `${r.profile.age}歳（シミュレーション）` : `Age ${r.profile.age} (simulated)`,
+            caption: `${r.url} — age-anything`,
+          },
+          { gif: wantAnim, mp4: wantAnim, panelWidth: Math.min(720, cap.facts.viewport.width) },
+        );
         await writeFile(join(img, `compare-${tag}.png`), m.sideBySidePng);
         r.images.sideBySide = `img/compare-${tag}.png`;
         if (m.gif) {

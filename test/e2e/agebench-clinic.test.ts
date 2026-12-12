@@ -4,8 +4,8 @@
  * fixed page is clean. Needs a Chromium (found or downloaded automatically).
  */
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Browser } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type AuditRun, auditUrl } from "../../src/audit/audit.ts";
 import { launchBrowser } from "../../src/capture/browser.ts";
 import { DEVICES } from "../../src/science/devices.ts";
@@ -25,7 +25,16 @@ afterAll(async () => browser?.close());
 describe("AgeBench clinic (phone, age 80)", () => {
   it("finds the planted problems in the broken page", () => {
     const ids = new Set(broken.runs[0]!.result.findings.map((f) => f.ruleId));
-    for (const id of ["target-miss-rate", "zoom-blocked", "cjk-text-size", "auto-moving-content", "media-captions", "placeholder-as-label", "contrast-minimum", "text-legibility-loss"]) {
+    for (const id of [
+      "target-miss-rate",
+      "zoom-blocked",
+      "cjk-text-size",
+      "auto-moving-content",
+      "media-captions",
+      "placeholder-as-label",
+      "contrast-minimum",
+      "text-legibility-loss",
+    ]) {
       expect(ids, id).toContain(id);
     }
   });

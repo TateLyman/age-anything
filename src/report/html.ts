@@ -55,12 +55,14 @@ function findingCard(f: Finding, crops: AuditResultJson["images"]["crops"], prof
   const crop = crops[f.id];
   const meas = f.measurements
     .map(
-      (m) =>
-        `<tr><th scope="row">${esc(m.name)}</th><td>${fmt(m.value)} ${esc(m.unit)}</td><td>${m.direction === "min" ? "≥" : "≤"} ${fmt(m.threshold)} ${esc(m.unit)}</td></tr>`,
+      (m) => `<tr><th scope="row">${esc(m.name)}</th><td>${fmt(m.value)} ${esc(m.unit)}</td><td>${m.direction === "min" ? "≥" : "≤"} ${fmt(m.threshold)} ${esc(m.unit)}</td></tr>`,
     )
     .join("");
   const stds = f.standards
-    .map((s) => `<li><a href="${esc(s.url)}">${esc(s.standard)} ${esc(s.clause)}</a> ${esc(s.title)}${s.level ? ` (${s.level})` : ""}${s.strictFailure ? "" : ` — ${T("related guidance", "関連指針")}`}</li>`)
+    .map(
+      (s) =>
+        `<li><a href="${esc(s.url)}">${esc(s.standard)} ${esc(s.clause)}</a> ${esc(s.title)}${s.level ? ` (${s.level})` : ""}${s.strictFailure ? "" : ` — ${T("related guidance", "関連指針")}`}</li>`,
+    )
     .join("");
   const cites = f.citations
     .map((k) => CITATIONS[k])

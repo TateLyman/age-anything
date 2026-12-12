@@ -10,7 +10,7 @@
 import type { Rect, Target } from "../../capture/facts.ts";
 import { cssPxToMm } from "../../science/devices.ts";
 import { DOUBLE_CLICK, fittsMs, hitProbability, landProbability, minSizeForMissRate, mouseSigmaPx, touchLapse, touchSigmaMm } from "../../science/motor.ts";
-import { type Instance, type Rule, grouped, pct, r1, short, single } from "../context.ts";
+import { grouped, type Instance, pct, type Rule, r1, short, single } from "../context.ts";
 import { STD } from "../standards.ts";
 import type { Severity } from "../types.ts";
 
@@ -20,7 +20,10 @@ const ROLES = /^(button|link|checkbox|radio|switch|tab|menuitem|option|combobox|
  * handler that also *looks* clickable. Generic divs/imgs that merely carry a
  * delegated listener are not counted (they are usually not targets). */
 export const isControl = (t: Target) =>
-  !t.disabled && t.rect.w > 0 && t.rect.h > 0 && (NATIVE.has(t.tag) || ROLES.test(t.role) || (t.listeners.includes("click") && t.hasVisualAffordance && t.rect.w * t.rect.h < 200 * 200));
+  !t.disabled &&
+  t.rect.w > 0 &&
+  t.rect.h > 0 &&
+  (NATIVE.has(t.tag) || ROLES.test(t.role) || (t.listeners.includes("click") && t.hasVisualAffordance && t.rect.w * t.rect.h < 200 * 200));
 const CLICKABLE = isControl;
 const label = (t: Target) => short(t.name || t.visibleText || t.tag, 50);
 
@@ -55,14 +58,25 @@ function mouseTargets(meta: Rule["meta"], ctx: Parameters<Rule["run"]>[0]) {
       ],
     });
   }
-  return grouped(meta, inst, (w, n) => ({
-    title: { en: n > 1 ? `${n} click targets are smaller than 24 px` : "A click target is smaller than 24 px", ja: n > 1 ? `${n}個のクリック対象が24px 未満` : "クリック対象が24px 未満" },
-    description: {
-      en: `"${w.excerpt}" is ${r1(w.value!)} px at its smallest. Older adults point more slowly and less steadily (Fitts slope ≈ 175 vs 100 ms/bit), so small targets cost time and cause slips.`,
-      ja: `「${w.excerpt}」は最も狭いところで ${r1(w.value!)}px です。高齢者はポインタの動きが遅く不安定になる（Fitts の傾き 約175 対 100 ms/bit）ため、小さい対象は時間がかかり、押し損ねの原因になります。`,
-    },
-    fix: { en: "Make the clickable area at least 24×24 px (44×44 px recommended for older adults); padding counts.", ja: "クリックできる範囲を24×24px 以上（高齢者向けには44×44px を推奨）にしてください。余白も含められます。" },
-  }), { standards: () => [...STD.targetMin(true), ...STD.targetEnhanced()] });
+  return grouped(
+    meta,
+    inst,
+    (w, n) => ({
+      title: {
+        en: n > 1 ? `${n} click targets are smaller than 24 px` : "A click target is smaller than 24 px",
+        ja: n > 1 ? `${n}個のクリック対象が24px 未満` : "クリック対象が24px 未満",
+      },
+      description: {
+        en: `"${w.excerpt}" is ${r1(w.value!)} px at its smallest. Older adults point more slowly and less steadily (Fitts slope ≈ 175 vs 100 ms/bit), so small targets cost time and cause slips.`,
+        ja: `「${w.excerpt}」は最も狭いところで ${r1(w.value!)}px です。高齢者はポインタの動きが遅く不安定になる（Fitts の傾き 約175 対 100 ms/bit）ため、小さい対象は時間がかかり、押し損ねの原因になります。`,
+      },
+      fix: {
+        en: "Make the clickable area at least 24×24 px (44×44 px recommended for older adults); padding counts.",
+        ja: "クリックできる範囲を24×24px 以上（高齢者向けには44×44px を推奨）にしてください。余白も含められます。",
+      },
+    }),
+    { standards: () => [...STD.targetMin(true), ...STD.targetEnhanced()] },
+  );
 }
 
 /** σ (in CSS px) and lapse for the device's input at this age. */
@@ -203,12 +217,18 @@ export const targetCrowding: Rule = {
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
-      title: { en: n > 1 ? `${n} controls sit so close that neighbours get pressed by mistake` : "Neighbouring controls get pressed by mistake", ja: n > 1 ? `${n}か所で隣の操作対象を押し間違えやすい` : "隣の操作対象を押し間違えやすい" },
+      title: {
+        en: n > 1 ? `${n} controls sit so close that neighbours get pressed by mistake` : "Neighbouring controls get pressed by mistake",
+        ja: n > 1 ? `${n}か所で隣の操作対象を押し間違えやすい` : "隣の操作対象を押し間違えやすい",
+      },
       description: {
         en: `Aiming at one of "${w.excerpt}" hits the other about ${pct(w.value!)} of the time at age ${ctx.age}.`,
         ja: `「${w.excerpt}」の一方を狙うと、${ctx.age}歳では約${pct(w.value!)}の確率でもう一方を押してしまいます。`,
       },
-      fix: { en: "Add space between controls (≥ 8 px; Jin et al. found about 3 mm gaps best for older adults) or make them larger.", ja: "操作対象の間に余白を入れる（8px 以上。Jin らは高齢者には約3mm の間隔が良いと報告）か、対象を大きくしてください。" },
+      fix: {
+        en: "Add space between controls (≥ 8 px; Jin et al. found about 3 mm gaps best for older adults) or make them larger.",
+        ja: "操作対象の間に余白を入れる（8px 以上。Jin らは高齢者には約3mm の間隔が良いと報告）か、対象を大きくしてください。",
+      },
     }));
   },
 };
@@ -240,8 +260,14 @@ export const gestures: Rule = {
           idSuffix: "drag",
           severity: "serious",
           title: { en: `${dragStrong.length} control(s) need dragging`, ja: `${dragStrong.length}個の操作でドラッグが必要` },
-          description: { en: `"${label(w)}" is operated by dragging. Holding contact while moving is hard with tremor or reduced grip; make sure a tap-only alternative exists.`, ja: `「${label(w)}」はドラッグで操作します。震えや握力の低下があると、押したまま動かすのは難しくなります。タップだけでできる代替手段を用意してください。` },
-          fix: { en: "Add buttons (e.g. − / +, previous / next) or a text input as an alternative to dragging.", ja: "ドラッグの代わりに、ボタン（−／＋、前へ／次へなど）や入力欄を用意してください。" },
+          description: {
+            en: `"${label(w)}" is operated by dragging. Holding contact while moving is hard with tremor or reduced grip; make sure a tap-only alternative exists.`,
+            ja: `「${label(w)}」はドラッグで操作します。震えや握力の低下があると、押したまま動かすのは難しくなります。タップだけでできる代替手段を用意してください。`,
+          },
+          fix: {
+            en: "Add buttons (e.g. − / +, previous / next) or a text input as an alternative to dragging.",
+            ja: "ドラッグの代わりに、ボタン（−／＋、前へ／次へなど）や入力欄を用意してください。",
+          },
           selector: w.selector,
           rect: w.rect,
           excerpt: label(w),
@@ -261,7 +287,10 @@ export const gestures: Rule = {
           severity: "moderate",
           standards: STD.pointerGestures(false),
           title: { en: `${dbl.length} element(s) respond to double-click`, ja: `${dbl.length}個の要素がダブルクリックで動作` },
-          description: { en: `Older adults' successful double-clicks are slower (≈ ${DOUBLE_CLICK.olderIntervalMs} ms vs ${DOUBLE_CLICK.youngerIntervalMs} ms between clicks) and ${pct(DOUBLE_CLICK.moveErrorShare)} of their double-click errors come from the pointer moving between clicks.`, ja: `高齢者のダブルクリックは間隔が長く（成功時 約${DOUBLE_CLICK.olderIntervalMs}ms、若年者は${DOUBLE_CLICK.youngerIntervalMs}ms）、誤りの${pct(DOUBLE_CLICK.moveErrorShare)}はクリックの間にポインタが動くことで起きます。` },
+          description: {
+            en: `Older adults' successful double-clicks are slower (≈ ${DOUBLE_CLICK.olderIntervalMs} ms vs ${DOUBLE_CLICK.youngerIntervalMs} ms between clicks) and ${pct(DOUBLE_CLICK.moveErrorShare)} of their double-click errors come from the pointer moving between clicks.`,
+            ja: `高齢者のダブルクリックは間隔が長く（成功時 約${DOUBLE_CLICK.olderIntervalMs}ms、若年者は${DOUBLE_CLICK.youngerIntervalMs}ms）、誤りの${pct(DOUBLE_CLICK.moveErrorShare)}はクリックの間にポインタが動くことで起きます。`,
+          },
           fix: { en: "Make the action available with a single click or a visible button.", ja: "1回のクリックか、見えるボタンで同じ操作ができるようにしてください。" },
           selector: w.selector,
           rect: w.rect,
@@ -280,7 +309,10 @@ export const gestures: Rule = {
           idSuffix: "longpress",
           severity: "moderate",
           title: { en: `${lp.length} element(s) use long-press (context menu)`, ja: `${lp.length}個の要素が長押しで動作` },
-          description: { en: "Long-press actions are invisible and easy to trigger by accident or not at all; many older users never discover them.", ja: "長押しの操作は見えず、意図せず起動したり、逆に起動できなかったりします。多くの高齢者は存在に気づきません。" },
+          description: {
+            en: "Long-press actions are invisible and easy to trigger by accident or not at all; many older users never discover them.",
+            ja: "長押しの操作は見えず、意図せず起動したり、逆に起動できなかったりします。多くの高齢者は存在に気づきません。",
+          },
           fix: { en: "Offer the same action through a visible button or menu.", ja: "同じ操作を、見えるボタンやメニューからもできるようにしてください。" },
           selector: w.selector,
           rect: w.rect,
@@ -311,13 +343,22 @@ export const hoverOnly: Rule = {
   run(ctx) {
     const rules = ctx.facts.hoverRules.filter((r) => /display|visibility|opacity|max-height|height|transform/.test(r.property));
     if (rules.length === 0) return [];
-    const sel = rules.slice(0, 3).map((r) => r.selector).join(", ");
+    const sel = rules
+      .slice(0, 3)
+      .map((r) => r.selector)
+      .join(", ");
     return [
       single(this.meta, {
         severity: ctx.device.input === "touch" ? "moderate" : "minor",
         title: { en: `${rules.length} CSS rule(s) reveal content on hover`, ja: `${rules.length}個の CSS ルールがホバーで内容を表示` },
-        description: { en: `Rules like ${short(sel, 120)} show or hide content on :hover. Check that the same content opens on click/tap and stays open while the pointer travels.`, ja: `${short(sel, 120)} などのルールが :hover で内容を表示・非表示にしています。クリックやタップでも開き、ポインタ移動中も閉じないか確認してください。` },
-        fix: { en: "Open menus on click/tap, keep them open until dismissed, and add a short close delay.", ja: "メニューはクリック／タップで開き、閉じる操作まで開いたままにし、閉じるまでに少し遅延を入れてください。" },
+        description: {
+          en: `Rules like ${short(sel, 120)} show or hide content on :hover. Check that the same content opens on click/tap and stays open while the pointer travels.`,
+          ja: `${short(sel, 120)} などのルールが :hover で内容を表示・非表示にしています。クリックやタップでも開き、ポインタ移動中も閉じないか確認してください。`,
+        },
+        fix: {
+          en: "Open menus on click/tap, keep them open until dismissed, and add a short close delay.",
+          ja: "メニューはクリック／タップで開き、閉じる操作まで開いたままにし、閉じるまでに少し遅延を入れてください。",
+        },
         excerpt: short(sel, 120),
         measurements: [],
         count: rules.length,

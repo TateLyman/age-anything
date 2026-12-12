@@ -16,11 +16,12 @@
  *   4. Download Playwright's chromium-headless-shell (~100 MB) once, into
  *      Playwright's shared cache, after telling the user what is happening.
  */
+
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
-import { spawnSync } from "node:child_process";
 import type { Browser, LaunchOptions } from "playwright-core";
 
 export interface LaunchResult {
@@ -47,9 +48,7 @@ function executableCandidates(folder: string): string[] {
   const p = platform();
   const shell = folder.startsWith("chromium_headless_shell");
   if (p === "win32") {
-    return shell
-      ? ["chrome-headless-shell-win64/chrome-headless-shell.exe", "chrome-win/headless_shell.exe"]
-      : ["chrome-win64/chrome.exe", "chrome-win/chrome.exe"];
+    return shell ? ["chrome-headless-shell-win64/chrome-headless-shell.exe", "chrome-win/headless_shell.exe"] : ["chrome-win64/chrome.exe", "chrome-win/chrome.exe"];
   }
   if (p === "darwin") {
     return shell
@@ -60,9 +59,7 @@ function executableCandidates(folder: string): string[] {
           "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
         ];
   }
-  return shell
-    ? ["chrome-headless-shell-linux64/chrome-headless-shell", "chrome-linux/headless_shell"]
-    : ["chrome-linux64/chrome", "chrome-linux/chrome"];
+  return shell ? ["chrome-headless-shell-linux64/chrome-headless-shell", "chrome-linux/headless_shell"] : ["chrome-linux64/chrome", "chrome-linux/chrome"];
 }
 
 /** Find any Playwright-managed Chromium build on disk, newest first. */

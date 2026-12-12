@@ -15,14 +15,14 @@
  *
  * Everything works in linear light on Float32 planes; see image.ts for why.
  */
-import { CMF_XYZ_2012, CONE_LMS, PRIMARY_SPD, WAVELENGTHS } from "../science/data/spectral.ts";
+import { CMF_XYZ_2012, PRIMARY_SPD, WAVELENGTHS } from "../science/data/spectral.ts";
 import {
   blurDiskArcmin,
+  type Correction,
   cctThreshold,
   circleAreaDeg2,
   csfNeural,
   csfYoung,
-  type Correction,
   defocusD,
   inv3,
   lensRgbMatrix,
@@ -34,8 +34,8 @@ import {
 } from "../science/vision.ts";
 import { makeRadialConvolver } from "./fft.ts";
 import { diskBlur, downsample, gaussianBlur, upsample } from "./filters.ts";
-import { type LinearImage, type RgbaImage, cloneLinear, toLinear, toRgba } from "./image.ts";
-import { type Plane, bandPeak, buildPyramid, collapsePyramid } from "./pyramid.ts";
+import { cloneLinear, type LinearImage, type RgbaImage, toLinear, toRgba } from "./image.ts";
+import { bandPeak, buildPyramid, collapsePyramid, type Plane } from "./pyramid.ts";
 
 export type Stage = "ambient" | "lens" | "scatter" | "defocus" | "csf" | "color";
 export const ALL_STAGES: Stage[] = ["ambient", "lens", "scatter", "defocus", "csf", "color"];
@@ -331,14 +331,10 @@ export function simulateVision(input: RgbaImage | LinearImage, p: VisionParams):
     const mode = p.csfMode ?? "subtractive";
     let Yo: Float32Array = Y;
     if (stages.has("csf")) {
-      Yo = thresholdBands(
-        { data: Y, width: W, height: H },
-        ppd,
-        (cpd) => ({ tOld: 1 / csfNeural(cpd, p.age), tYoung: 1 / csfYoung(cpd) }),
-        "luminance",
-        mode,
-        { bandCpd, ratio: bandRatio },
-      ).data;
+      Yo = thresholdBands({ data: Y, width: W, height: H }, ppd, (cpd) => ({ tOld: 1 / csfNeural(cpd, p.age), tYoung: 1 / csfYoung(cpd) }), "luminance", mode, {
+        bandCpd,
+        ratio: bandRatio,
+      }).data;
     }
     let lo: Float32Array = lc;
     let so: Float32Array = sc;

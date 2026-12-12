@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { bandPeak, bandResponse, buildPyramid, collapsePyramid } from "../src/sim/pyramid.ts";
+import { describe, expect, it } from "vitest";
 import { diskBlur, gaussianBlur } from "../src/sim/filters.ts";
+import { bandPeak, bandResponse, buildPyramid, collapsePyramid } from "../src/sim/pyramid.ts";
 
 function randomPlane(w: number, h: number, seed: number) {
   let s = seed >>> 0 || 1;

@@ -12,9 +12,10 @@
  * the simulated image could just see it. If the simulator is right, the
  * sensitivity it recovers equals the older observer's published sensitivity.
  */
-import { type VisionParams, simulateVision } from "../sim/pipeline.ts";
-import { createLinear } from "../sim/image.ts";
+
 import { csfYoung } from "../science/vision.ts";
+import { createLinear } from "../sim/image.ts";
+import { simulateVision, type VisionParams } from "../sim/pipeline.ts";
 
 export interface CsfPoint {
   cpd: number;
@@ -79,4 +80,3 @@ export function rmseLog(a: CsfPoint[], b: [number, number][]): number {
   for (let i = 0; i < a.length; i++) s += (Math.log10(a[i]!.sensitivity) - Math.log10(b[i]![1])) ** 2;
   return Math.sqrt(s / a.length);
 }
-

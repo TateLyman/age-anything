@@ -64,9 +64,11 @@ export function resetMutations(): void {
 /** Collect {@link PageFacts}. `observedMs` is how long mutations have been
  * observed since {@link resetMutations}. */
 export function extractFacts(args: { maxTexts: number; maxTargets: number; observedMs: number }): PageFacts {
-  const st = (window as unknown as {
-    __ageAnything?: { listeners: WeakMap<EventTarget, Set<string>>; mutations: Map<Element, number> };
-  }).__ageAnything;
+  const st = (
+    window as unknown as {
+      __ageAnything?: { listeners: WeakMap<EventTarget, Set<string>>; mutations: Map<Element, number> };
+    }
+  ).__ageAnything;
   const sx = window.scrollX;
   const sy = window.scrollY;
   const vw = window.innerWidth;
@@ -100,7 +102,9 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
         parts.unshift(`${p}#${e.id}`);
         break;
       }
-      const cls = Array.from(e.classList).filter((c) => /^[A-Za-z][\w-]{0,30}$/.test(c)).slice(0, 2);
+      const cls = Array.from(e.classList)
+        .filter((c) => /^[A-Za-z][\w-]{0,30}$/.test(c))
+        .slice(0, 2);
       if (cls.length) p += `.${cls.join(".")}`;
       const parent: Element | null = e.parentElement;
       if (parent) {
@@ -171,7 +175,7 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
   const byParent = new Map<Element, Text[]>();
   const walker = document.createTreeWalker(document.body ?? document.documentElement, NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
-      if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      if (!n.nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
       const p = n.parentElement;
       if (!p) return NodeFilter.FILTER_REJECT;
       const tag = p.tagName;
@@ -220,7 +224,11 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
     const label = el.closest("label,legend");
     const caption = el.closest("figcaption,caption,small");
     const role = link ? "link" : button ? "button" : heading ? "heading" : label ? "label" : caption ? "caption" : "body";
-    const text = nodes.map((t) => t.nodeValue ?? "").join(" ").replace(/\s+/g, " ").trim();
+    const text = nodes
+      .map((t) => t.nodeValue ?? "")
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
     texts.push({
       id: nextId++,
       rect: { x: x0 + sx, y: y0 + sy, w: x1 - x0, h: y1 - y0 },
@@ -328,7 +336,7 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
       el.getAttribute("aria-label") ||
       (el.getAttribute("aria-labelledby") ?? "")
         .split(/\s+/)
-        .map((i) => (i ? document.getElementById(i)?.textContent ?? "" : ""))
+        .map((i) => (i ? (document.getElementById(i)?.textContent ?? "") : ""))
         .join(" ")
         .trim() ||
       visibleText ||
@@ -432,7 +440,7 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
         continue;
       }
       const sel = anyRule.selectorText;
-      if (!sel || !sel.includes(":hover") || !anyRule.style) continue;
+      if (!sel?.includes(":hover") || !anyRule.style) continue;
       // Only selectors where something *after* :hover is affected
       // (".menu:hover .submenu"), i.e. hovering reveals other content.
       for (const part of sel.split(",")) {
@@ -440,7 +448,10 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
         if (!/[\s>~+]\s*[^\s]/.test(after)) continue;
         const s = anyRule.style;
         const reveals =
-          (s.display && s.display !== "none") || s.visibility === "visible" || (s.opacity !== "" && Number(s.opacity) > 0.5) || (s.maxHeight && s.maxHeight !== "0px" && s.maxHeight !== "0");
+          (s.display && s.display !== "none") ||
+          s.visibility === "visible" ||
+          (s.opacity !== "" && Number(s.opacity) > 0.5) ||
+          (s.maxHeight && s.maxHeight !== "0px" && s.maxHeight !== "0");
         if (reveals) hoverRules.push({ selector: part.trim().slice(0, 160), property: s.display ? "display" : s.visibility ? "visibility" : s.opacity ? "opacity" : "max-height" });
       }
     }
@@ -461,7 +472,7 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
     for (const [el, n] of st.mutations) {
       if (!el.isConnected) continue;
       let c: Element | null = el;
-      while (c && c.parentElement && c.getBoundingClientRect().width < 200) c = c.parentElement;
+      while (c?.parentElement && c.getBoundingClientRect().width < 200) c = c.parentElement;
       if (c) agg.set(c, (agg.get(c) ?? 0) + n);
     }
     for (const [el, n] of agg) {
@@ -470,7 +481,9 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
       if (r.width * r.height < 20000) continue;
       const label = `${el.className} ${el.id} ${el.getAttribute("aria-roledescription") ?? ""} ${el.getAttribute("role") ?? ""}`.toLowerCase();
       const carouselLike = /carousel|slider|slick|swiper|splide|glide|slideshow|rotat|ticker|marquee/.test(label) || !!el.closest("[aria-roledescription=carousel]");
-      const pauseCtl = Array.from(el.querySelectorAll("button,[role=button]")).some((b) => /pause|stop|停止|一時停止/i.test(`${b.getAttribute("aria-label") ?? ""} ${(b as HTMLElement).innerText ?? ""}`));
+      const pauseCtl = Array.from(el.querySelectorAll("button,[role=button]")).some((b) =>
+        /pause|stop|停止|一時停止/i.test(`${b.getAttribute("aria-label") ?? ""} ${(b as HTMLElement).innerText ?? ""}`),
+      );
       movingRegions.push({ rect: toRect(r), selector: cssPath(el), mutations: n, carouselLike, hasPauseControl: pauseCtl });
     }
     movingRegions.sort((a, b) => b.mutations - a.mutations);

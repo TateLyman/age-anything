@@ -98,6 +98,9 @@ export function single(meta: RuleMeta, f: Omit<Finding, "id" | "ruleId" | "domai
 export const pct = (v: number) => `${Math.round(v * 100)}%`;
 export const r1 = (v: number) => Math.round(v * 10) / 10;
 export const short = (raw: string, n = 70) => {
-  const s = raw.replace(/[\u200b-\u200f\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim();
+  const s = raw
+    .replace(/[\u200b-\u200f\u2060\ufeff]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 };

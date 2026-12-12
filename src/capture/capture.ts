@@ -6,12 +6,12 @@
  *   - optional scroll frames for the GIF/video
  */
 import type { Browser, BrowserContext, Page } from "playwright-core";
-import type { PageFacts } from "./facts.ts";
-import { type Calibration, captureCalibration, dominantFont } from "./calibration.ts";
-import { extractFacts, initScript, resetMutations } from "./inpage.ts";
 import type { DeviceProfile } from "../science/devices.ts";
-import { decodePng } from "../util/png.ts";
 import type { RgbaImage } from "../sim/image.ts";
+import { decodePng } from "../util/png.ts";
+import { type Calibration, captureCalibration, dominantFont } from "./calibration.ts";
+import type { PageFacts } from "./facts.ts";
+import { extractFacts, initScript, resetMutations } from "./inpage.ts";
 
 export const USER_AGENT_SUFFIX = "age-anything/0.1 (+https://github.com/TateLyman/age-anything)";
 
@@ -42,17 +42,26 @@ export interface Capture {
 }
 
 export async function newContext(browser: Browser, device: DeviceProfile, opts: { colorScheme?: "light" | "dark"; locale?: string } = {}): Promise<BrowserContext> {
-  const ua = (await browser.newPage().then(async (p) => {
-    const u = await p.evaluate(() => navigator.userAgent);
-    await p.close();
-    return u;
-  })).replace("HeadlessChrome", "Chrome");
+  const ua = (
+    await browser.newPage().then(async (p) => {
+      const u = await p.evaluate(() => navigator.userAgent);
+      await p.close();
+      return u;
+    })
+  ).replace("HeadlessChrome", "Chrome");
   const ctx = await browser.newContext({
     viewport: { width: device.viewportCss.width, height: device.viewportCss.height },
     deviceScaleFactor: device.captureScale,
     isMobile: device.kind === "phone" || device.kind === "tablet",
     hasTouch: device.kind === "phone" || device.kind === "tablet",
-    userAgent: `${device.kind === "phone" ? ua.replace(/\(([^)]*)\)/, "(Linux; Android 15; Pixel 9)").replace("Chrome/", "Mobile Chrome/").replace("Mobile Chrome/", "Chrome/") + " Mobile" : ua} ${USER_AGENT_SUFFIX}`,
+    userAgent: `${
+      device.kind === "phone"
+        ? ua
+            .replace(/\(([^)]*)\)/, "(Linux; Android 15; Pixel 9)")
+            .replace("Chrome/", "Mobile Chrome/")
+            .replace("Mobile Chrome/", "Chrome/") + " Mobile"
+        : ua
+    } ${USER_AGENT_SUFFIX}`,
     colorScheme: opts.colorScheme ?? "light",
     locale: opts.locale ?? "en-US",
     reducedMotion: "no-preference",

@@ -5,8 +5,8 @@
  * must be revisited, not the threshold quietly loosened.
  */
 import { describe, expect, it } from "vitest";
+import { FITTED_BETA, MANTIUK_BETA, OWSLEY_1983, setNeuralLossBeta } from "../../src/science/vision.ts";
 import { recoveredCsf, rmseLog } from "../../src/validation/psychophysics.ts";
-import { MANTIUK_BETA, OWSLEY_1983, setNeuralLossBeta, FITTED_BETA } from "../../src/science/vision.ts";
 
 const freqs = [0.5, 1, 2, 4, 8, 16];
 const base = (age: number) => ({ age, viewingDistanceCm: 300, displayWhiteCdM2: 206, screenDiameterDeg: 10, correction: "progressive" as const, ambientLux: 0 });

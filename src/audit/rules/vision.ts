@@ -3,16 +3,17 @@
  * text in the SIMULATED image (what the older eye receives) and against the
  * reading research, rather than only checking declared CSS values.
  */
-import { contrastRatio, measureTextContrast, over } from "../color.ts";
-import { interp } from "../../util/stats.ts";
-import { REFERENCE_AGE, lensRgbMatrix } from "../../science/vision.ts";
-import { luminance, srgbToLinear } from "../../sim/image.ts";
-import { type Instance, type Rule, grouped, pct, r1, short, single } from "../context.ts";
-import { STD } from "../standards.ts";
-import type { Severity } from "../types.ts";
-import { cssPxToArcmin } from "../../science/devices.ts";
+
 import { criticalPrintSizeLogMAR, logMARFromXHeightArcmin } from "../../science/cognition.ts";
+import { cssPxToArcmin } from "../../science/devices.ts";
+import { lensRgbMatrix, REFERENCE_AGE } from "../../science/vision.ts";
+import { luminance, srgbToLinear } from "../../sim/image.ts";
+import { interp } from "../../util/stats.ts";
+import { contrastRatio, measureTextContrast, over } from "../color.ts";
+import { grouped, type Instance, pct, type Rule, r1, short, single } from "../context.ts";
+import { STD } from "../standards.ts";
 import { isCjkText } from "../text.ts";
+import type { Severity } from "../types.ts";
 
 const BLACK = { r: 0, g: 0, b: 0, a: 1 };
 const WHITE = { r: 255, g: 255, b: 255, a: 1 };
@@ -76,7 +77,10 @@ export const textLegibility: Rule = {
       // black reference text of the same size). Using the reference for the
       // spatial part avoids pixel-measurement noise on individual elements.
       // Yardstick: black-on-white text at the critical print size.
-      const keptHere = interp(ref.curve.map((c) => [c.xHeightArcmin, c.aged / c.orig] as const), xArc);
+      const keptHere = interp(
+        ref.curve.map((c) => [c.xHeightArcmin, c.aged / c.orig] as const),
+        xArc,
+      );
       const veil = ctx.vision?.ambientVeilRel ?? 0;
       let eye: number;
       let colourContrast: number;
@@ -85,7 +89,14 @@ export const textLegibility: Rule = {
         eye = michelsonAtEye(over(t.color, t.domBackground), t.domBackground, ctx.age, veil) * keptHere;
       } else {
         // Image/gradient background: fall back to pixels (less precise).
-        colourContrast = Math.min(1, o.michelson / interp(ref.curve.map((c) => [c.xHeightArcmin, c.orig] as const), xArc));
+        colourContrast = Math.min(
+          1,
+          o.michelson /
+            interp(
+              ref.curve.map((c) => [c.xHeightArcmin, c.orig] as const),
+              xArc,
+            ),
+        );
         eye = colourContrast * Math.min(1.2, a.michelson / o.michelson);
       }
       const yardstick = michelsonAtEye(BLACK, WHITE, ctx.age, veil) * ref.atCps;
@@ -118,12 +129,18 @@ export const textLegibility: Rule = {
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
-      title: { en: n > 1 ? `${n} text elements are too faint for older eyes` : "Text is too faint for older eyes", ja: n > 1 ? `${n}か所の文字が高齢の目には薄すぎる` : "文字が高齢の目には薄すぎる" },
+      title: {
+        en: n > 1 ? `${n} text elements are too faint for older eyes` : "Text is too faint for older eyes",
+        ja: n > 1 ? `${n}か所の文字が高齢の目には薄すぎる` : "文字が高齢の目には薄すぎる",
+      },
       description: {
         en: `After simulating the eye at ${ctx.age}, this text reaches the retina with ${pct(w.value!)} of the contrast that plain black text of a comfortably readable size does. Light grey, thin or coloured lettering loses contrast first.`,
         ja: `${ctx.age}歳の目をシミュレーションすると、この文字が網膜に届くコントラストは、楽に読めるサイズの黒い文字の ${pct(w.value!)} しかありません。薄い灰色・細い・色付きの文字ほど先にコントラストを失います。`,
       },
-      fix: { en: "Darken the text (aim for ≥ 7:1), use a regular or bold weight instead of light/thin, and avoid placing text on tinted or image backgrounds.", ja: "文字色を濃くし（7:1 以上が目安）、細い書体ではなく標準か太字を使い、色付きや画像の背景に文字を置かないでください。" },
+      fix: {
+        en: "Darken the text (aim for ≥ 7:1), use a regular or bold weight instead of light/thin, and avoid placing text on tinted or image backgrounds.",
+        ja: "文字色を濃くし（7:1 以上が目安）、細い書体ではなく標準か太字を使い、色付きや画像の背景に文字を置かないでください。",
+      },
     }));
   },
 };
@@ -169,12 +186,18 @@ export const textSize: Rule = {
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
-      title: { en: n > 1 ? `${n} text elements are too small to read comfortably` : "Text is too small to read comfortably", ja: n > 1 ? `${n}か所の文字が小さすぎる` : "文字が小さすぎる" },
+      title: {
+        en: n > 1 ? `${n} text elements are too small to read comfortably` : "Text is too small to read comfortably",
+        ja: n > 1 ? `${n}か所の文字が小さすぎる` : "文字が小さすぎる",
+      },
       description: {
         en: `At ${ctx.device.viewingDistanceCm} cm this text is below the size at which a ${ctx.age}-year-old can read at full speed (MNREAD critical print size). Reading slows sharply and errors rise.`,
         ja: `${ctx.device.viewingDistanceCm}cm の距離では、${ctx.age}歳の人がすらすら読めるサイズ（MNREAD 臨界文字サイズ）を下回ります。読む速さが大きく落ち、読み間違いが増えます。`,
       },
-      fix: { en: `Use at least ${Math.ceil(w.value!)} px for this text at this font, and respect user zoom.`, ja: `この書体では少なくとも ${Math.ceil(w.value!)}px にし、利用者の拡大操作を妨げないでください。` },
+      fix: {
+        en: `Use at least ${Math.ceil(w.value!)} px for this text at this font, and respect user zoom.`,
+        ja: `この書体では少なくとも ${Math.ceil(w.value!)}px にし、利用者の拡大操作を妨げないでください。`,
+      },
     }));
   },
 };
@@ -184,9 +207,9 @@ export const cjkTextSize: Rule = {
   meta: {
     id: "cjk-text-size",
     domain: "vision",
-    title: { en: "Japanese text is too small", ja: "日本語の文字が小さすぎる" },
+    title: { en: "Japanese/Chinese text is too small", ja: "日本語・中国語の文字が小さすぎる" },
     rationale: {
-      en: "Japanese characters pack many strokes into one em, so they need more size than Latin letters. The Digital Agency design system sets 16 CSS px as the baseline for body text and does not allow sizes under 14 px in principle.",
+      en: "Japanese and Chinese characters pack many strokes into one em, so they need more size than Latin letters. Japan's Digital Agency design system sets 16 CSS px as the baseline for body text and does not allow sizes under 14 px in principle; we apply the same line to Chinese.",
       ja: "日本語の文字は1文字に多くの画数が入るため、ラテン文字より大きなサイズが必要です。デジタル庁デザインシステムは本文16px を基準とし、14px 未満を原則として使わないとしています。",
     },
     citations: ["digitalAgencyDS"],
@@ -210,7 +233,10 @@ export const cjkTextSize: Rule = {
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
-      title: { en: n > 1 ? `${n} Japanese text elements are too small` : "Japanese text is too small", ja: n > 1 ? `${n}か所の日本語が小さすぎる` : "日本語の文字が小さすぎる" },
+      title: {
+        en: n > 1 ? `${n} Japanese/Chinese text elements are too small` : "Japanese/Chinese text is too small",
+        ja: n > 1 ? `${n}か所の日本語・中国語が小さすぎる` : "日本語・中国語の文字が小さすぎる",
+      },
       description: {
         en: `This text is ${r1(w.value!)} px. Kanji with many strokes blur together at small sizes, especially for older readers.`,
         ja: `この文字は ${r1(w.value!)}px です。画数の多い漢字は、小さいと線がつぶれて判別しにくくなります。高齢の方では特にそうです。`,
@@ -258,9 +284,18 @@ export const contrastMinimum: Rule = {
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
-      title: { en: n > 1 ? `${n} text elements fail WCAG contrast` : "Text fails WCAG contrast", ja: n > 1 ? `${n}か所の文字がコントラスト基準未満` : "文字がコントラスト基準未満" },
-      description: { en: `Contrast is ${r1(w.value!)}:1. This fails WCAG 2.2 for everyone, and older readers are affected most.`, ja: `コントラスト比は ${r1(w.value!)}:1 です。WCAG 2.2 を満たしておらず、特に高齢の方に影響します。` },
-      fix: { en: "Darken the text or lighten the background to reach at least 4.5:1 (7:1 recommended for older readers).", ja: "文字を濃くするか背景を明るくして、4.5:1 以上（高齢者向けには 7:1 を推奨）にしてください。" },
+      title: {
+        en: n > 1 ? `${n} text elements fail WCAG contrast` : "Text fails WCAG contrast",
+        ja: n > 1 ? `${n}か所の文字がコントラスト基準未満` : "文字がコントラスト基準未満",
+      },
+      description: {
+        en: `Contrast is ${r1(w.value!)}:1. This fails WCAG 2.2 for everyone, and older readers are affected most.`,
+        ja: `コントラスト比は ${r1(w.value!)}:1 です。WCAG 2.2 を満たしておらず、特に高齢の方に影響します。`,
+      },
+      fix: {
+        en: "Darken the text or lighten the background to reach at least 4.5:1 (7:1 recommended for older readers).",
+        ja: "文字を濃くするか背景を明るくして、4.5:1 以上（高齢者向けには 7:1 を推奨）にしてください。",
+      },
     }));
   },
 };
@@ -290,7 +325,10 @@ export const zoomBlocked: Rule = {
         severity: "serious",
         title: this.meta.title,
         description: { en: `The page sets "${vm}", which blocks pinch-zoom.`, ja: `ページが「${vm}」を指定しているため、ピンチによる拡大ができません。` },
-        fix: { en: 'Remove user-scalable=no and maximum-scale (use "width=device-width, initial-scale=1").', ja: "user-scalable=no と maximum-scale を削除してください（width=device-width, initial-scale=1 を使用）。" },
+        fix: {
+          en: 'Remove user-scalable=no and maximum-scale (use "width=device-width, initial-scale=1").',
+          ja: "user-scalable=no と maximum-scale を削除してください（width=device-width, initial-scale=1 を使用）。",
+        },
         excerpt: vm,
         measurements: [{ name: "maximum-scale", value: noScale ? 1 : maxScale, threshold: 2, unit: "×", direction: "min" }],
         count: 1,

@@ -291,7 +291,8 @@ export const CITATIONS: Record<string, Citation> = {
     doi: "10.1145/2470654.2470703",
     url: "https://faculty.washington.edu/wobbrock/pubs/chi-13.04.pdf",
     verified: "fulltext",
-    usedFor: "Older (61–86) vs younger: mouse 1.62 vs 0.79 s, touch 1.06 vs 0.66 s; error 4.18 % vs 2.89 % (mouse), 0.75 % vs 0.26 % (touch); dragging slowest for older adults on touch.",
+    usedFor:
+      "Older (61–86) vs younger: mouse 1.62 vs 0.79 s, touch 1.06 vs 0.66 s; error 4.18 % vs 2.89 % (mouse), 0.75 % vs 0.26 % (touch); dragging slowest for older adults on touch.",
   },
   jin2007: {
     short: "Jin, Plocher & Kiff 2007, Touch screen UIs for older adults: button size and spacing",

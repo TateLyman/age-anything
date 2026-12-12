@@ -138,13 +138,7 @@ export function luminancePlane(img: LinearImage): Float32Array {
 }
 
 /** Crop a rectangle (clamped to the image) out of a linear image. */
-export function cropLinear(
-  img: LinearImage,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-): LinearImage {
+export function cropLinear(img: LinearImage, x: number, y: number, w: number, h: number): LinearImage {
   const x0 = Math.max(0, Math.floor(x));
   const y0 = Math.max(0, Math.floor(y));
   const x1 = Math.min(img.width, Math.ceil(x + w));

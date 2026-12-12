@@ -39,6 +39,7 @@ export function score(findings: Finding[]): ScoreBreakdown {
   return {
     overall,
     byDomain,
-    method: "Per domain: 100·exp(−P/25), P = Σ severity weight (10/5/2/0.5) × confidence × (1 + log2 count). Overall: weighted mean (seeing .35, pointing .30, understanding .25, hearing .10).",
+    method:
+      "Per domain: 100·exp(−P/25), P = Σ severity weight (10/5/2/0.5) × confidence × (1 + log2 count). Overall: weighted mean (seeing .35, pointing .30, understanding .25, hearing .10).",
   };
 }

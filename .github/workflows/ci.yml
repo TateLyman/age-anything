@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24, 26]
+        exclude:
+          - { os: windows-latest, node: 24 }
+          - { os: macos-latest, node: 24 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - name: Unit, property and validation tests
+        run: npm run test:unit
+      - name: End-to-end (real headless browser)
+        run: npm run test:e2e
+      - name: CLI smoke test with performance budget
+        shell: bash
+        run: node scripts/smoke.ts
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-report-${{ matrix.os }}-node${{ matrix.node }}
+          path: smoke-report
+          retention-days: 7

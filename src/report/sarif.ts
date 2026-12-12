@@ -6,8 +6,9 @@
  * as an artifact plus a logical location (the CSS selector). When the run
  * was mapped back to source files (agent mode), physical locations are used.
  */
-import type { Finding, RuleMeta, Severity } from "../audit/types.ts";
+
 import type { AuditResult } from "../audit/audit.ts";
+import type { Finding, RuleMeta, Severity } from "../audit/types.ts";
 import { VERSION } from "../version.ts";
 
 const LEVEL: Record<Severity, "error" | "warning" | "note"> = {

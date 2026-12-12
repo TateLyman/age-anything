@@ -4,7 +4,7 @@
  * background music. Captions are the fix. These are standards checks; the
  * audio simulation itself is optional and lives in sim/hearing.ts.
  */
-import { type Instance, type Rule, grouped, short } from "../context.ts";
+import { grouped, type Instance, type Rule, short } from "../context.ts";
 import { STD } from "../standards.ts";
 
 export const captions: Rule = {
@@ -42,8 +42,14 @@ export const captions: Rule = {
         sev === "minor"
           ? {
               title: { en: `${n} embedded video(s): check captions`, ja: `埋め込み動画${n}件：字幕を確認してください` },
-              description: { en: "This video is embedded from another site, so we can't see whether it has captions.", ja: "他サイトから埋め込まれた動画のため、字幕の有無を確認できません。" },
-              fix: { en: "Make sure the video has accurate captions (not only auto-generated) and that they are on by default where possible.", ja: "正確な字幕（自動生成だけでなく）があり、できれば最初から表示されるようにしてください。" },
+              description: {
+                en: "This video is embedded from another site, so we can't see whether it has captions.",
+                ja: "他サイトから埋め込まれた動画のため、字幕の有無を確認できません。",
+              },
+              fix: {
+                en: "Make sure the video has accurate captions (not only auto-generated) and that they are on by default where possible.",
+                ja: "正確な字幕（自動生成だけでなく）があり、できれば最初から表示されるようにしてください。",
+              },
             }
           : {
               title: { en: `${n} video(s) have no captions`, ja: `字幕のない動画が${n}件` },
@@ -72,12 +78,23 @@ export const autoplayAudio: Rule = {
     const inst: Instance[] = [];
     for (const m of ctx.facts.media) {
       if (!m.autoplay || m.muted || m.tag === "iframe") continue;
-      inst.push({ selector: m.selector, rect: m.rect, excerpt: short(m.src, 70), badness: m.controls ? 1 : 2, severity: m.controls ? "moderate" : "serious", confidence: 0.8, measurements: [] });
+      inst.push({
+        selector: m.selector,
+        rect: m.rect,
+        excerpt: short(m.src, 70),
+        badness: m.controls ? 1 : 2,
+        severity: m.controls ? "moderate" : "serious",
+        confidence: 0.8,
+        measurements: [],
+      });
     }
     return grouped(this.meta, inst, (_w, n) => ({
       title: { en: `${n} media element(s) autoplay with sound`, ja: `音声つきで自動再生されるメディアが${n}件` },
       description: { en: "Sound plays without the person choosing to start it.", ja: "利用者が選んでいないのに音が再生されます。" },
-      fix: { en: "Don't autoplay sound; start muted with a large, visible unmute/play control.", ja: "音声は自動再生しないでください。消音で始め、大きく見える再生・消音解除ボタンを付けてください。" },
+      fix: {
+        en: "Don't autoplay sound; start muted with a large, visible unmute/play control.",
+        ja: "音声は自動再生しないでください。消音で始め、大きく見える再生・消音解除ボタンを付けてください。",
+      },
     }));
   },
 };

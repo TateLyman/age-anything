@@ -14,10 +14,10 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import type { Browser } from "playwright-core";
 import gifenc from "gifenc";
-import { encodePng } from "../util/png.ts";
+import type { Browser } from "playwright-core";
 import type { RgbaImage } from "../sim/image.ts";
+import { encodePng } from "../util/png.ts";
 
 const { GIFEncoder, applyPalette, quantize } = gifenc;
 const ORIGIN = "https://age-anything.invalid";

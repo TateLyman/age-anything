@@ -26,12 +26,7 @@ export function gaussianKernel(sigma: number): Float32Array {
 /** Convolve rows then columns with the same symmetric 1-D kernel. Because a
  * 2-D Gaussian factorises into g(x)·g(y), two 1-D passes give the exact 2-D
  * result at a cost of 2·(2r+1) multiplies per pixel instead of (2r+1)². */
-export function separableConvolve(
-  src: Float32Array,
-  width: number,
-  height: number,
-  kernel: Float32Array,
-): Float32Array {
+export function separableConvolve(src: Float32Array, width: number, height: number, kernel: Float32Array): Float32Array {
   const radius = (kernel.length - 1) >> 1;
   const tmp = new Float32Array(src.length);
   const out = new Float32Array(src.length);
@@ -65,12 +60,7 @@ export function separableConvolve(
   return out;
 }
 
-export function gaussianBlur(
-  src: Float32Array,
-  width: number,
-  height: number,
-  sigma: number,
-): Float32Array {
+export function gaussianBlur(src: Float32Array, width: number, height: number, sigma: number): Float32Array {
   if (sigma < 0.05) return src.slice();
   return separableConvolve(src, width, height, gaussianKernel(sigma));
 }
@@ -93,12 +83,7 @@ export function gaussianBlur(
  * segments, so the blur grows smoothly as defocus grows (important for
  * property tests that check monotonicity).
  */
-export function diskBlur(
-  src: Float32Array,
-  width: number,
-  height: number,
-  radius: number,
-): Float32Array {
+export function diskBlur(src: Float32Array, width: number, height: number, radius: number): Float32Array {
   if (radius < 0.5) return src.slice();
   // Prefix sums of each row with clamped edges: P[y][x+pad] = sum of
   // clamped samples up to (x - pad).
@@ -160,12 +145,7 @@ export function diskBlur(
 
 /** Average-pool by an integer factor (box down-sampling). Output size is
  * ceil(width/f) × ceil(height/f); partial edge blocks average what exists. */
-export function downsample(
-  src: Float32Array,
-  width: number,
-  height: number,
-  f: number,
-): { data: Float32Array; width: number; height: number } {
+export function downsample(src: Float32Array, width: number, height: number, f: number): { data: Float32Array; width: number; height: number } {
   const w = Math.ceil(width / f);
   const h = Math.ceil(height / f);
   const out = new Float32Array(w * h);
@@ -185,14 +165,7 @@ export function downsample(
 /** Bilinear up-sampling of a plane produced by {@link downsample} back to the
  * original grid. Sample centres are aligned (pixel x of the small image covers
  * big-image pixels [x·f, x·f+f) whose centre is x·f + (f−1)/2). */
-export function upsample(
-  src: Float32Array,
-  sw: number,
-  sh: number,
-  f: number,
-  width: number,
-  height: number,
-): Float32Array {
+export function upsample(src: Float32Array, sw: number, sh: number, f: number, width: number, height: number): Float32Array {
   const out = new Float32Array(width * height);
   for (let y = 0; y < height; y++) {
     let sy = (y - (f - 1) / 2) / f;

@@ -28,7 +28,7 @@ export interface Calibration {
 }
 
 export const CALIBRATION_SIZES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 40];
-const SAMPLE = "Reading needs enough contrast and size 読みやすさ";
+const SAMPLE = "Readable text 読みやすさ";
 
 export async function captureCalibration(page: Page, fontFamily: string): Promise<Calibration> {
   const html = `<!doctype html><meta charset="utf-8"><style>

@@ -13,7 +13,8 @@ export interface ScriptStats {
   hiragana: number;
   katakana: number;
   latin: number;
-  /** Japanese if kana+kanji make up most of the letters. */
+  /** Japanese if kana+kanji make up most of the letters AND there is kana
+   * (Chinese has kanji/hanzi but no kana). */
   isJapanese: boolean;
   /** Share of kanji among Japanese characters (kanji+kana). */
   kanjiRatio: number;
@@ -52,7 +53,7 @@ export function scriptStats(text: string): ScriptStats {
     hiragana,
     katakana,
     latin,
-    isJapanese: jp > latin,
+    isJapanese: jp > latin && hiragana + katakana > 0,
     kanjiRatio: jp ? kanji / jp : 0,
     longestKanjiRun: longest,
   };
@@ -63,6 +64,13 @@ export function isCjkText(text: string, lang = ""): boolean {
   if (/^(ja|zh|ko)/.test(lang)) return true;
   const s = scriptStats(text);
   return s.isJapanese || (s.kanji > 0 && s.kanji > s.latin);
+}
+
+/** Japanese specifically: lang="ja", or kana present. */
+export function isJapaneseText(text: string, lang = ""): boolean {
+  if (/^ja/.test(lang)) return true;
+  if (/^(zh|ko)/.test(lang)) return false;
+  return scriptStats(text).isJapanese;
 }
 
 export interface JargonHit {

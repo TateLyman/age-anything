@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
 import fc from "fast-check";
+import { describe, expect, it } from "vitest";
 import { parseAges, profileFor } from "../../src/audit/profiles.ts";
+import { ALL_RULES } from "../../src/audit/rules/index.ts";
+import { michelsonAtEye } from "../../src/audit/rules/vision.ts";
 import { score } from "../../src/audit/score.ts";
 import type { Finding, Severity } from "../../src/audit/types.ts";
 import { resolveTarget } from "../../src/cli.ts";
-import { michelsonAtEye } from "../../src/audit/rules/vision.ts";
 import { CITATIONS } from "../../src/science/citations.ts";
-import { ALL_RULES } from "../../src/audit/rules/index.ts";
 
 const finding = (severity: Severity, count = 1, domain: Finding["domain"] = "vision"): Finding => ({
   id: "x",

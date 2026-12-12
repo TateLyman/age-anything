@@ -8,8 +8,8 @@
  * Neighbouring tiles overlap by 2·M rows and are cross-faded with linear
  * weights that sum to 1, so there are no visible seams.
  */
-import { type LinearImage, createLinear, cropLinear } from "./image.ts";
-import { type VisionParams, type VisionSummary, simulateVision } from "./pipeline.ts";
+import { createLinear, cropLinear, type LinearImage } from "./image.ts";
+import { simulateVision, type VisionParams, type VisionSummary } from "./pipeline.ts";
 
 export function simulateTiled(img: LinearImage, p: VisionParams, tileH: number): { image: LinearImage; summary: VisionSummary } {
   const { width: W, height: H } = img;

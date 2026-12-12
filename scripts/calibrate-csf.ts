@@ -4,13 +4,14 @@
  * al.'s 60s and 70s groups only. The 80s group and Yan et al. 2017 are held
  * out for validation. Usage: node scripts/calibrate-csf.ts
  */
-import { recoveredCsf, rmseLog } from "../src/validation/psychophysics.ts";
+
 import { OWSLEY_1983, setNeuralLossBeta } from "../src/science/vision.ts";
+import { recoveredCsf, rmseLog } from "../src/validation/psychophysics.ts";
 
 const freqs = [0.5, 1, 2, 4, 8, 16];
 const base = (age: number) => ({ age, viewingDistanceCm: 300, displayWhiteCdM2: 206, screenDiameterDeg: 10, correction: "progressive" as const, ambientLux: 0 });
 const results: { beta: number; train: number; test: number }[] = [];
-for (const beta of [0.00195, 0.0024, 0.0028, 0.0030, 0.0032, 0.0034, 0.0036, 0.0040]) {
+for (const beta of [0.00195, 0.0024, 0.0028, 0.003, 0.0032, 0.0034, 0.0036, 0.004]) {
   setNeuralLossBeta(beta);
   const train = ["60s", "70s"].map((k) => rmseLog(recoveredCsf(freqs, base(OWSLEY_1983[k]!.age)), OWSLEY_1983[k]!.cs));
   const t80 = rmseLog(recoveredCsf(freqs, base(OWSLEY_1983["80s"]!.age)), OWSLEY_1983["80s"]!.cs);

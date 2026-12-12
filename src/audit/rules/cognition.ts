@@ -5,12 +5,12 @@
  * "minor" severity) whose usefulness the validation study will test.
  */
 import type { Target } from "../../capture/facts.ts";
-import { ICON_INTERPRETATION, hickMs, maxReadingWpm, slowingFactor, workingMemoryChunks } from "../../science/cognition.ts";
-import { type Instance, type Rule, grouped, pct, r1, short, single } from "../context.ts";
+import { hickMs, ICON_INTERPRETATION, maxReadingWpm, slowingFactor, workingMemoryChunks } from "../../science/cognition.ts";
+import { grouped, type Instance, pct, type Rule, r1, short, single } from "../context.ts";
 import { STD } from "../standards.ts";
 import { findJargon, scriptStats } from "../text.ts";
-import { isControl } from "./motor.ts";
 import type { Finding } from "../types.ts";
+import { isControl } from "./motor.ts";
 
 const label = (t: Target) => short(t.name || t.visibleText || t.selector, 50);
 
@@ -40,7 +40,15 @@ export const iconOnly: Rule = {
         severity: noName ? "serious" : "moderate",
         value: noName ? 1 : 0,
         confidence: 0.85,
-        measurements: [{ name: "Expected correct interpretation (older adults, unlabelled)", value: ICON_INTERPRETATION.olderUnlabelled * 100, threshold: ICON_INTERPRETATION.olderLabelled * 100, unit: "%", direction: "min" }],
+        measurements: [
+          {
+            name: "Expected correct interpretation (older adults, unlabelled)",
+            value: ICON_INTERPRETATION.olderUnlabelled * 100,
+            threshold: ICON_INTERPRETATION.olderLabelled * 100,
+            unit: "%",
+            direction: "min",
+          },
+        ],
       });
     }
     return grouped(
@@ -53,8 +61,14 @@ export const iconOnly: Rule = {
             : { en: `${n} control(s) are shown as an icon with no visible word`, ja: `${n}個の操作が文字なしのアイコンだけで表示` },
         description:
           sev === "serious"
-            ? { en: "These buttons show only an icon and have no accessible name, so neither people nor screen readers can tell what they do.", ja: "アイコンだけで、アクセシブルな名前もないため、人にもスクリーンリーダーにも何をするボタンかわかりません。" }
-            : { en: `Only ~${pct(ICON_INTERPRETATION.olderUnlabelled)} of older adults guess an unlabelled icon correctly. "${w.excerpt}" has a hidden name, but no visible word.`, ja: `文字のないアイコンを正しく推測できる高齢者は約${pct(ICON_INTERPRETATION.olderUnlabelled)}です。「${w.excerpt}」には隠れた名前はありますが、見える文字がありません。` },
+            ? {
+                en: "These buttons show only an icon and have no accessible name, so neither people nor screen readers can tell what they do.",
+                ja: "アイコンだけで、アクセシブルな名前もないため、人にもスクリーンリーダーにも何をするボタンかわかりません。",
+              }
+            : {
+                en: `Only ~${pct(ICON_INTERPRETATION.olderUnlabelled)} of older adults guess an unlabelled icon correctly. "${w.excerpt}" has a hidden name, but no visible word.`,
+                ja: `文字のないアイコンを正しく推測できる高齢者は約${pct(ICON_INTERPRETATION.olderUnlabelled)}です。「${w.excerpt}」には隠れた名前はありますが、見える文字がありません。`,
+              },
         fix: { en: "Show a short word next to or under the icon (e.g. “Menu”, “Search”).", ja: "アイコンの横か下に短い言葉を表示してください（例：「メニュー」「検索」）。" },
       }),
       { standards: (sev) => (sev === "serious" ? [...STD.nameRoleValue(true), ...STD.labels(false)] : STD.labels(false)) },
@@ -68,7 +82,7 @@ export const jargon: Rule = {
     domain: "cognition",
     title: { en: "Tech jargon", ja: "専門用語・カタカナ語" },
     rationale: {
-      en: "Words that name interface concepts (\"toggle\", \"2FA\", \"キャッシュ\") assume familiarity that many older adults lack. This is a transparent word list with plain alternatives, not a validated reading-level measure.",
+      en: 'Words that name interface concepts ("toggle", "2FA", "キャッシュ") assume familiarity that many older adults lack. This is a transparent word list with plain alternatives, not a validated reading-level measure.',
       ja: "画面操作の概念を表す言葉（「トグル」「2FA」「キャッシュ」など）は、多くの高齢者にはなじみがありません。これは言い換え候補つきの単語リストで、検証済みの読みやすさ指標ではありません。",
     },
     citations: ["nngSeniors2013"],
@@ -91,9 +105,21 @@ export const jargon: Rule = {
     return [
       single(this.meta, {
         severity: "minor",
-        title: { en: `${seen.size} jargon term(s): ${list.slice(0, 4).map(([k]) => k).join(", ")}`, ja: `専門用語 ${seen.size}語：${list.slice(0, 4).map(([k]) => k).join("、")}` },
+        title: {
+          en: `${seen.size} jargon term(s): ${list
+            .slice(0, 4)
+            .map(([k]) => k)
+            .join(", ")}`,
+          ja: `専門用語 ${seen.size}語：${list
+            .slice(0, 4)
+            .map(([k]) => k)
+            .join("、")}`,
+        },
         description: { en: `Suggested plain words: ${terms.join("; ")}.`, ja: `言い換えの候補：${terms.join("、")}` },
-        fix: { en: "Use the user's words for what they want to do; explain unavoidable terms the first time.", ja: "利用者がしたいことを、利用者の言葉で書いてください。避けられない用語は最初に説明してください。" },
+        fix: {
+          en: "Use the user's words for what they want to do; explain unavoidable terms the first time.",
+          ja: "利用者がしたいことを、利用者の言葉で書いてください。避けられない用語は最初に説明してください。",
+        },
         selector: first[1].sel,
         rect: first[1].rect,
         excerpt: first[1].ex,
@@ -129,8 +155,14 @@ export const autoMoving: Rule = {
           idSuffix: "carousel",
           severity: w.carouselLike ? "serious" : "moderate",
           title: { en: `${noPause.length} region(s) change on their own with no pause button`, ja: `${noPause.length}か所が一時停止ボタンなしで自動的に変わる` },
-          description: { en: `At age ${ctx.age}, reading is roughly ${r1(slowingFactor(ctx.age, "lexical"))}× slower than at 30 (general-slowing estimate). Content that changes on its own may be gone before it is read.`, ja: `${ctx.age}歳では、読む速さは30歳のおよそ${r1(slowingFactor(ctx.age, "lexical"))}倍の時間がかかります（全般的な処理速度低下の推定）。勝手に変わる内容は、読み終える前に消えてしまうことがあります。` },
-          fix: { en: "Don't auto-advance; if you must, add a visible pause button and stop on hover/focus.", ja: "自動で切り替えないでください。どうしても必要なら、見える一時停止ボタンを付け、マウスを乗せたりフォーカスしたりしたら止めてください。" },
+          description: {
+            en: `At age ${ctx.age}, reading is roughly ${r1(slowingFactor(ctx.age, "lexical"))}× slower than at 30 (general-slowing estimate). Content that changes on its own may be gone before it is read.`,
+            ja: `${ctx.age}歳では、読む速さは30歳のおよそ${r1(slowingFactor(ctx.age, "lexical"))}倍の時間がかかります（全般的な処理速度低下の推定）。勝手に変わる内容は、読み終える前に消えてしまうことがあります。`,
+          },
+          fix: {
+            en: "Don't auto-advance; if you must, add a visible pause button and stop on hover/focus.",
+            ja: "自動で切り替えないでください。どうしても必要なら、見える一時停止ボタンを付け、マウスを乗せたりフォーカスしたりしたら止めてください。",
+          },
           selector: w.selector,
           rect: w.rect,
           measurements: [{ name: "Changes observed during capture", value: w.mutations, threshold: 0, unit: "", direction: "max" }],
@@ -145,7 +177,10 @@ export const autoMoving: Rule = {
           idSuffix: "animation",
           severity: "minor",
           title: { en: `${ctx.facts.infiniteAnimations} animation(s) loop forever`, ja: `${ctx.facts.infiniteAnimations}個のアニメーションが止まらずに繰り返す` },
-          description: { en: "Endless motion competes for attention with the task. Check that it respects prefers-reduced-motion and can be stopped.", ja: "止まらない動きは、本来の作業から注意を奪います。prefers-reduced-motion に従い、止められるか確認してください。" },
+          description: {
+            en: "Endless motion competes for attention with the task. Check that it respects prefers-reduced-motion and can be stopped.",
+            ja: "止まらない動きは、本来の作業から注意を奪います。prefers-reduced-motion に従い、止められるか確認してください。",
+          },
           fix: { en: "Limit animations to a few cycles and honour prefers-reduced-motion.", ja: "アニメーションは数回で止め、prefers-reduced-motion に従ってください。" },
           measurements: [],
           count: ctx.facts.infiniteAnimations,
@@ -208,8 +243,14 @@ export const overlayOnLoad: Rule = {
       single(this.meta, {
         severity: w.coverage > 0.6 ? "serious" : "moderate",
         title: { en: `A pop-up covers ${pct(w.coverage)} of the screen on load`, ja: `読み込み時にポップアップが画面の${pct(w.coverage)}を覆う` },
-        description: { en: `"${short(w.text, 90)}" appears over the content before the person can start their task.`, ja: `「${short(w.text, 90)}」が、作業を始める前に内容の上に表示されます。` },
-        fix: { en: "Avoid blocking pop-ups on arrival; if required (e.g. consent), use large, clearly worded buttons.", ja: "開いた直後に画面をふさぐポップアップは避けてください。同意など必要な場合は、大きく分かりやすい言葉のボタンにしてください。" },
+        description: {
+          en: `"${short(w.text, 90)}" appears over the content before the person can start their task.`,
+          ja: `「${short(w.text, 90)}」が、作業を始める前に内容の上に表示されます。`,
+        },
+        fix: {
+          en: "Avoid blocking pop-ups on arrival; if required (e.g. consent), use large, clearly worded buttons.",
+          ja: "開いた直後に画面をふさぐポップアップは避けてください。同意など必要な場合は、大きく分かりやすい言葉のボタンにしてください。",
+        },
         selector: w.selector,
         rect: w.rect,
         excerpt: short(w.text, 90),
@@ -243,8 +284,14 @@ export const placeholderLabel: Rule = {
     }
     return grouped(this.meta, inst, (w, n) => ({
       title: { en: n > 1 ? `${n} fields have no visible label` : "A field has no visible label", ja: n > 1 ? `${n}個の入力欄に見えるラベルがない` : "入力欄に見えるラベルがない" },
-      description: { en: `The only hint is the placeholder "${w.excerpt}", which vanishes when typing starts.`, ja: `手がかりはプレースホルダー「${w.excerpt}」だけで、入力を始めると消えてしまいます。` },
-      fix: { en: "Add a visible <label> above each field; keep placeholders for examples only.", ja: "各入力欄の上に見える <label> を付けてください。プレースホルダーは入力例だけに使ってください。" },
+      description: {
+        en: `The only hint is the placeholder "${w.excerpt}", which vanishes when typing starts.`,
+        ja: `手がかりはプレースホルダー「${w.excerpt}」だけで、入力を始めると消えてしまいます。`,
+      },
+      fix: {
+        en: "Add a visible <label> above each field; keep placeholders for examples only.",
+        ja: "各入力欄の上に見える <label> を付けてください。プレースホルダーは入力例だけに使ってください。",
+      },
     }));
   },
 };
@@ -277,7 +324,10 @@ export const choiceOverload: Rule = {
           en: `If each choice were equally likely, the Hick–Hyman model predicts about ${Math.round(old)} ms per decision at age ${ctx.age} vs ${Math.round(young)} ms at 25 — and with ~${workingMemoryChunks(ctx.age)} items held in mind, comparing options takes repeated scanning.`,
           ja: `どの選択肢も同じくらい選ばれると仮定すると、ヒック・ハイマンのモデルでは1回の判断に${ctx.age}歳で約${Math.round(old)}ms（25歳では${Math.round(young)}ms）かかります。一度に覚えておける項目は約${workingMemoryChunks(ctx.age)}個なので、比べるには何度も見直す必要があります。`,
         },
-        fix: { en: "Lead with the 3–5 most common tasks; move the rest behind clearly named sections.", ja: "よく使われる3〜5個の用事を先頭に置き、残りは分かりやすい名前の区分にまとめてください。" },
+        fix: {
+          en: "Lead with the 3–5 most common tasks; move the rest behind clearly named sections.",
+          ja: "よく使われる3〜5個の用事を先頭に置き、残りは分かりやすい名前の区分にまとめてください。",
+        },
         measurements: [{ name: "Controls in first screen", value: n, threshold: 40, unit: "", direction: "max" }],
         count: n,
         confidence: 0.35,
@@ -323,7 +373,10 @@ export const kanjiDensity: Rule = {
     return grouped(this.meta, inst, (w, n) => ({
       title: { en: `${n} Japanese passage(s) with dense kanji`, ja: `漢字が詰まった文が${n}か所` },
       description: { en: `"${w.excerpt}" has a run of ${w.value} kanji in a row.`, ja: `「${w.excerpt}」では漢字が${w.value}文字続いています。` },
-      fix: { en: "Break long compounds with kana, use plainer words, and add furigana (<ruby>) for difficult readings.", ja: "長い熟語はかなを交えて区切り、やさしい言葉に言い換え、難しい読みには <ruby> でふりがなを付けてください。" },
+      fix: {
+        en: "Break long compounds with kana, use plainer words, and add furigana (<ruby>) for difficult readings.",
+        ja: "長い熟語はかなを交えて区切り、やさしい言葉に言い換え、難しい読みには <ruby> でふりがなを付けてください。",
+      },
     }));
   },
 };

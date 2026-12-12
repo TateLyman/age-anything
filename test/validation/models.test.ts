@@ -1,9 +1,9 @@
 /** Validation of individual models against published values (PROOF.md). */
 import { describe, expect, it } from "vitest";
-import { circleAreaDeg2, lensDensity, lensRgbMatrix, pupilDiameterMm, straylightPsf, cctThreshold, defocusD, blurDiskArcmin } from "../../src/science/vision.ts";
-import { hitProbability, touchLapse, touchSigmaMm } from "../../src/science/motor.ts";
-import { criticalPrintSizeLogMAR, maxReadingWpm, hickMs } from "../../src/science/cognition.ts";
+import { criticalPrintSizeLogMAR, hickMs, maxReadingWpm } from "../../src/science/cognition.ts";
 import { WAVELENGTHS } from "../../src/science/data/spectral.ts";
+import { hitProbability, touchLapse, touchSigmaMm } from "../../src/science/motor.ts";
+import { blurDiskArcmin, cctThreshold, circleAreaDeg2, defocusD, lensDensity, lensRgbMatrix, pupilDiameterMm, straylightPsf } from "../../src/science/vision.ts";
 
 const at400 = WAVELENGTHS.indexOf(400);
 
@@ -66,7 +66,11 @@ describe("Colour discrimination (Shinomori et al. 2016)", () => {
 });
 
 describe("Touch model (fit to Kobayashi et al. 2011)", () => {
-  const obs: [number, number][] = [[4.7, 0.39], [7.8, 0.065], [10.9, 0.056]];
+  const obs: [number, number][] = [
+    [4.7, 0.39],
+    [7.8, 0.065],
+    [10.9, 0.056],
+  ];
   it("reproduces observed miss rates within 4 percentage points at 70 y", () => {
     for (const [mm, miss] of obs) {
       const p = 1 - hitProbability(mm, mm, touchSigmaMm(70), touchLapse(70));

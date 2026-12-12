@@ -8,28 +8,26 @@
  * is written to disk (see report/write.ts for that).
  */
 import type { Browser } from "playwright-core";
+import type { Calibration } from "../capture/calibration.ts";
 import { type Capture, capturePage, newContext } from "../capture/capture.ts";
 import type { PageFacts } from "../capture/facts.ts";
-import { simulationSummary } from "./simsummary.ts";
-import { AMBIENT, type Correction } from "../science/vision.ts";
+import { criticalPrintSizeLogMAR, xHeightArcminFromLogMAR } from "../science/cognition.ts";
 import type { DeviceProfile } from "../science/devices.ts";
-import { pixelsPerDegree } from "../science/devices.ts";
+import { cssPxToArcmin, pixelsPerDegree } from "../science/devices.ts";
+import { AMBIENT, type Correction } from "../science/vision.ts";
 import { type LinearImage, type RgbaImage, toLinear, toRgba } from "../sim/image.ts";
-import { ALL_STAGES, type Stage, type VisionParams, type VisionSummary } from "../sim/pipeline.ts";
+import { ALL_STAGES, type Stage, simulateVision, type VisionParams, type VisionSummary } from "../sim/pipeline.ts";
 import { simulateTiled } from "../sim/tiles.ts";
+import { interp } from "../util/stats.ts";
 import { VERSION } from "../version.ts";
+import { measureTextContrast } from "./color.ts";
+import type { LegibilityReference, RuleContext } from "./context.ts";
 import { type AgeProfile, EXTRAPOLATION_AGE, profileFor } from "./profiles.ts";
 import type { AuditResultJson } from "./result.ts";
 import { ALL_RULES } from "./rules/index.ts";
 import { score } from "./score.ts";
+import { simulationSummary } from "./simsummary.ts";
 import type { Finding } from "./types.ts";
-import type { LegibilityReference, RuleContext } from "./context.ts";
-import type { Calibration } from "../capture/calibration.ts";
-import { measureTextContrast } from "./color.ts";
-import { cssPxToArcmin } from "../science/devices.ts";
-import { criticalPrintSizeLogMAR, xHeightArcminFromLogMAR } from "../science/cognition.ts";
-import { simulateVision } from "../sim/pipeline.ts";
-import { interp } from "../util/stats.ts";
 
 export type AuditResult = AuditResultJson;
 
@@ -126,9 +124,7 @@ export function evaluate(
     }
   }
   const SEV = { critical: 0, serious: 1, moderate: 2, minor: 3 } as const;
-  return findings
-    .filter((f) => f.count > 0)
-    .sort((a, b) => SEV[a.severity] - SEV[b.severity] || b.confidence * b.count - a.confidence * a.count);
+  return findings.filter((f) => f.count > 0).sort((a, b) => SEV[a.severity] - SEV[b.severity] || b.confidence * b.count - a.confidence * a.count);
 }
 
 export async function auditUrl(browser: Browser, url: string, o: AuditOptions): Promise<AuditRun> {
@@ -204,6 +200,9 @@ export function legibilityReference(cal: Calibration, params: VisionParams, devi
   }
   curve.sort((a, b) => a.xHeightArcmin - b.xHeightArcmin);
   const cpsArcmin = xHeightArcminFromLogMAR(criticalPrintSizeLogMAR(age));
-  const atCps = interp(curve.map((c) => [c.xHeightArcmin, c.aged / c.orig] as const), cpsArcmin);
+  const atCps = interp(
+    curve.map((c) => [c.xHeightArcmin, c.aged / c.orig] as const),
+    cpsArcmin,
+  );
   return { curve, atCps, cpsArcmin };
 }

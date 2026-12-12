@@ -13,10 +13,9 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { type AuditRun, type LightLevel, auditCapture, auditUrl } from "./audit/audit.ts";
+import { type AuditRun, auditCapture, auditUrl, type LightLevel } from "./audit/audit.ts";
 import { DEFAULT_AGE, parseAges } from "./audit/profiles.ts";
 import { ALL_RULES } from "./audit/rules/index.ts";
-import type { Finding } from "./audit/types.ts";
 import { launchBrowser } from "./capture/browser.ts";
 import { captureFromPng } from "./capture/screenshot.ts";
 import { tierFor } from "./report/badge.ts";
@@ -89,9 +88,17 @@ function printSummary(run: AuditRun, outHtml: string, lang: "en" | "ja") {
     const s = r.score.overall;
     const tier = tierFor(s);
     console.log(`\n${bold(L(r.profile.label))} ${dim(`· ${L(r.device.label)}`)}`);
-    console.log(`  ${bold(`${Math.round(s)}/100`)}  ${tier.label}   ${dim(Object.entries(r.score.byDomain).map(([d, v]) => `${d} ${Math.round(v)}`).join(" · "))}`);
+    console.log(
+      `  ${bold(`${Math.round(s)}/100`)}  ${tier.label}   ${dim(
+        Object.entries(r.score.byDomain)
+          .map(([d, v]) => `${d} ${Math.round(v)}`)
+          .join(" · "),
+      )}`,
+    );
     const top = r.findings.slice(0, 5);
-    top.forEach((f: Finding, i) => console.log(`  ${i + 1}. ${c(SEV_COLOR[f.severity], f.severity.padEnd(8))} ${L(f.title)}${f.excerpt ? dim(` — “${f.excerpt.slice(0, 50)}”`) : ""}`));
+    for (const [i, f] of top.entries()) {
+      console.log(`  ${i + 1}. ${c(SEV_COLOR[f.severity], f.severity.padEnd(8))} ${L(f.title)}${f.excerpt ? dim(` — “${f.excerpt.slice(0, 50)}”`) : ""}`);
+    }
     if (r.findings.length > top.length) console.log(dim(`     …and ${r.findings.length - top.length} more in the report`));
   }
   console.log(`\n${lang === "ja" ? "レポート" : "Report"}: ${bold(outHtml)}`);

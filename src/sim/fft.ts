@@ -172,12 +172,7 @@ export function convolveRadial(
  * and applied to many planes of the same size (the three colour channels and
  * the normalisation plane in the straylight stage).
  */
-export function makeRadialConvolver(
-  width: number,
-  height: number,
-  kernelAt: (rPixels: number) => number,
-  kernelRadius: number,
-): (src: Float32Array) => Float32Array {
+export function makeRadialConvolver(width: number, height: number, kernelAt: (rPixels: number) => number, kernelRadius: number): (src: Float32Array) => Float32Array {
   const R = Math.ceil(kernelRadius);
   // Zero padding: a linear convolution of an image (size N) with a kernel of
   // half-width R needs an FFT of at least N + R samples per axis to avoid

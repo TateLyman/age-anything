@@ -69,8 +69,7 @@ export function reduce(p: Plane): Plane {
     const r3 = clampIdx(cy + 1, height) * w2;
     const r4 = clampIdx(cy + 2, height) * w2;
     for (let x = 0; x < w2; x++) {
-      out[y * w2 + x] =
-        K0 * tmp[r0 + x]! + K1 * tmp[r1 + x]! + K2 * tmp[r2 + x]! + K1 * tmp[r3 + x]! + K0 * tmp[r4 + x]!;
+      out[y * w2 + x] = K0 * tmp[r0 + x]! + K1 * tmp[r1 + x]! + K2 * tmp[r2 + x]! + K1 * tmp[r3 + x]! + K0 * tmp[r4 + x]!;
     }
   }
   return { data: out, width: w2, height: h2 };
