@@ -28,16 +28,16 @@ import { type AgeProfile, profileFor } from "../audit/profiles.ts";
 import { isControl, pointerModel } from "../audit/rules/motor.ts";
 import { captureCalibration, collectFontFaces, dominantFont } from "../capture/calibration.ts";
 import { newContext } from "../capture/capture.ts";
-import { CLI_POLICY, checkTarget, type UrlPolicy } from "../capture/urlpolicy.ts";
-import { STEP_MS, withDeadline } from "../util/deadline.ts";
 import type { PageFacts, Rect, Target, TextBlock } from "../capture/facts.ts";
 import { extractFacts } from "../capture/inpage.ts";
+import { CLI_POLICY, checkTarget, type UrlPolicy } from "../capture/urlpolicy.ts";
 import { hickMs, maxReadingWpm, slowingFactor, workingMemoryChunks } from "../science/cognition.ts";
 import type { DeviceProfile } from "../science/devices.ts";
 import { fittsMs } from "../science/motor.ts";
 import type { Correction } from "../science/vision.ts";
 import { toRgba } from "../sim/image.ts";
 import { simulateVision } from "../sim/pipeline.ts";
+import { STEP_MS, withDeadline } from "../util/deadline.ts";
 import { decodePng, encodePng } from "../util/png.ts";
 import { gaussian, mulberry32 } from "../util/stats.ts";
 

@@ -191,7 +191,7 @@ function findingCard(g: Group, r: AuditResultJson, idx: number, lang: "en" | "ja
   const shown = others.slice(0, 24);
   const also =
     total > 1 && shown.length
-      ? `<p class="also"><strong>${T(`Also affected (${total - 1}):`, `ほかにも該当（${total - 1}か所）：`)}</strong> ${shown.map((s) => `<span lang="${textLang(s, r.lang)}">${esc(cut(s, 30))}</span>`).join(SEP)}${total - 1 > shown.length ? ` ${T("and more", "など")}` : ""}</p>`
+      ? `<p class="also"><strong>${T(`Also affected (${total - 1}):`, `ほかにも該当（${total - 1}か所）：`)}</strong> ${shown.map((s) => `<q lang="${textLang(s, r.lang)}">${esc(cut(s, 30))}</q>`).join(SEP)}${total - 1 > shown.length ? ` ${T("and more", "など")}` : ""}</p>`
       : "";
   const meas = f.measurements
     .map((m) => `<tr><th scope="row">${t(m.name)}</th><td class="nw">${t(withUnit(m.value, m.unit))}</td><td class="nw">${t(needed(m))}</td></tr>`)
@@ -229,7 +229,7 @@ function findingCard(g: Group, r: AuditResultJson, idx: number, lang: "en" | "ja
 ${confidenceNote(f.confidence)}${ex ? `<p class="excerpt">${q(ex)}</p>` : ""}
 ${
   crop
-    ? `<div class="crops"><figure><a href="${esc(crop.you)}"><img src="${esc(crop.you)}" ${attr("alt", { en: `${what.en}, as designed`, ja: `${what.ja}（元の画面）` }, lang)} loading="lazy"></a><figcaption>${T("Original", "元の画面")}</figcaption></figure><figure><a href="${esc(crop.aged)}"><img src="${esc(crop.aged)}" ${attr("alt", { en: `${what.en}, simulated for age ${age}`, ja: `${what.ja}（${age}歳の見え方のシミュレーション）` }, lang)} loading="lazy"></a><figcaption>${T(`Age ${age}, simulated`, `${age}歳の見え方（シミュレーション）`)}</figcaption></figure></div>`
+    ? `<div class="crops"><figure><a href="${esc(crop.you)}"><img src="${esc(crop.you)}" ${attr("alt", { en: `${what.en}, as designed`, ja: `${what.ja}（元の画面）` }, lang)}></a><figcaption>${T("Original", "元の画面")}</figcaption></figure><figure><a href="${esc(crop.aged)}"><img src="${esc(crop.aged)}" ${attr("alt", { en: `${what.en}, simulated for age ${age}`, ja: `${what.ja}（${age}歳の見え方のシミュレーション）` }, lang)}></a><figcaption>${T(`Age ${age}, simulated`, `${age}歳の見え方（シミュレーション）`)}</figcaption></figure></div>`
     : ""
 }
 <p>${tr(f.description)}</p>

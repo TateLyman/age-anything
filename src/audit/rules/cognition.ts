@@ -322,7 +322,7 @@ export const choiceOverload: Rule = {
     title: { en: "Too many choices at once", ja: "一度に選択肢が多すぎる" },
     rationale: {
       en: "Choice time grows with the number of options (Hick–Hyman law), and the growth is steeper for older adults (Sleimen-Malkoun et al. 2013). Counts distinct controls in the first screen. Heuristic: the cut-off of 40 is a starting point for the validation study, not an established limit.",
-      ja: "選ぶのにかかる時間は選択肢の数とともに増え（ヒック・ハイマンの法則）、高齢者ではその増え方が急です（Sleimen-Malkoun ら 2013）。最初の画面のボタンやリンクの数を数えます。目安の40は検証研究の出発点で、確立した基準ではありません。",
+      ja: "選ぶのにかかる時間は選択肢の数とともに増え（ヒック・ハイマンの法則）、高齢の方ではその増え方が急です（Sleimen-Malkoun ら 2013）。最初の画面のボタンやリンクの数を数えます。目安の40は検証研究の出発点で、確立した基準ではありません。",
     },
     citations: ["sleimenMalkoun2013a", "hale2011"],
     standards: [],

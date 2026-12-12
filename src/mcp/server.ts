@@ -70,6 +70,7 @@ export function insideCwd(p: string): string {
   return abs;
 }
 /** Page-controlled text, made safe to place inside our observation format. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: stripping control characters is the point
 const flat = (t: string, n: number) => t.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").slice(0, n);
 
 const deviceSchema = z.enum(["desktop", "laptop", "phone", "tablet"]).default("phone");

@@ -11,8 +11,8 @@
  * dependence on font, anti-aliasing and the contrast metric itself.
  */
 import type { Browser, Page } from "playwright-core";
-import { STEP_MS, withDeadline } from "../util/deadline.ts";
 import type { RgbaImage } from "../sim/image.ts";
+import { STEP_MS, withDeadline } from "../util/deadline.ts";
 import { decodePng } from "../util/png.ts";
 import type { Rect } from "./facts.ts";
 import { guardContext, type UrlPolicy } from "./urlpolicy.ts";

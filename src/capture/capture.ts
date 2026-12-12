@@ -8,12 +8,12 @@
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import type { DeviceProfile } from "../science/devices.ts";
 import type { RgbaImage } from "../sim/image.ts";
-import { decodePng } from "../util/png.ts";
 import { STEP_MS, withDeadline } from "../util/deadline.ts";
+import { decodePng } from "../util/png.ts";
 import { type Calibration, captureCalibration, collectFontFaces, dominantFont } from "./calibration.ts";
-import { CLI_POLICY, guardContext, type UrlPolicy } from "./urlpolicy.ts";
 import type { PageFacts } from "./facts.ts";
 import { extractFacts, initScript, resetMutations } from "./inpage.ts";
+import { CLI_POLICY, guardContext, type UrlPolicy } from "./urlpolicy.ts";
 
 export const USER_AGENT_SUFFIX = "age-anything/0.1 (+https://github.com/TateLyman/age-anything)";
 
