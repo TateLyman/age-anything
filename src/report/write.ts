@@ -16,12 +16,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
 import type { AuditRun } from "../audit/audit.ts";
+import { DEVICE_LABEL, DOMAIN_LABEL, SEV_LABEL, SEV_SHAPE } from "../audit/labels.ts";
 import type { AuditResultJson } from "../audit/result.ts";
 import { RULE_METAS } from "../audit/rules/index.ts";
 import { cropRgba, type RgbaImage } from "../sim/image.ts";
 import { encodePng } from "../util/png.ts";
-import { badgeSvg, shieldsEndpoint, worstSeverity } from "./badge.ts";
-import { renderHtml } from "./html.ts";
+import { badgeSvg, shieldsEndpoint, tierFor, worstSeverity } from "./badge.ts";
+import { cut, renderHtml } from "./html.ts";
 import { composeMedia } from "./media.ts";
 import { toSarif } from "./sarif.ts";
 
@@ -44,6 +45,26 @@ export interface WrittenReport {
 }
 
 const png = (img: RgbaImage) => Buffer.from(encodePng(img));
+
+/** Draw a rectangle outline (in place) so a crop shows WHICH element the
+ * finding is about. Colour: the report's focus orange. */
+export function outlineRgba(img: RgbaImage, x: number, y: number, w: number, h: number, thickness: number, rgb: [number, number, number] = [0xb3, 0x5c, 0x00]) {
+  const x0 = Math.round(x);
+  const y0 = Math.round(y);
+  const x1 = Math.round(x + w);
+  const y1 = Math.round(y + h);
+  for (let yy = Math.max(0, y0 - thickness); yy < Math.min(img.height, y1 + thickness); yy++) {
+    for (let xx = Math.max(0, x0 - thickness); xx < Math.min(img.width, x1 + thickness); xx++) {
+      const inside = xx >= x0 && xx < x1 && yy >= y0 && yy < y1;
+      if (inside) continue;
+      const i = (yy * img.width + xx) * 4;
+      img.data[i] = rgb[0];
+      img.data[i + 1] = rgb[1];
+      img.data[i + 2] = rgb[2];
+      img.data[i + 3] = 255;
+    }
+  }
+}
 
 export async function writeReport(run: AuditRun, o: WriteOptions): Promise<WrittenReport> {
   const log = o.log ?? (() => {});
@@ -78,8 +99,15 @@ export async function writeReport(run: AuditRun, o: WriteOptions): Promise<Writt
       const cx = Math.max(0, Math.min(vw - cw, (f.rect.x + f.rect.w / 2) * s - cw / 2));
       const cy = Math.max(0, Math.min(cap.fullPage.height - ch, (f.rect.y + f.rect.h / 2) * s - ch / 2));
       const base = `crops/${tag}-${f.id}`;
-      await writeFile(join(img, `${base}-you.png`), png(cropRgba(cap.fullPage, cx, cy, cw, ch)));
-      await writeFile(join(img, `${base}-aged.png`), png(cropRgba(pr.agedFull, cx, cy, cw, ch)));
+      // Mark the element on both crops (after the simulation, so the mark
+      // itself is not blurred), with a small gap so it does not hide edges.
+      const gap = 3 * s;
+      const mark = (c: RgbaImage) => {
+        outlineRgba(c, f.rect!.x * s - Math.floor(cx) - gap, f.rect!.y * s - Math.floor(cy) - gap, f.rect!.w * s + 2 * gap, f.rect!.h * s + 2 * gap, 3 * s);
+        return c;
+      };
+      await writeFile(join(img, `${base}-you.png`), png(mark(cropRgba(cap.fullPage, cx, cy, cw, ch))));
+      await writeFile(join(img, `${base}-aged.png`), png(mark(cropRgba(pr.agedFull, cx, cy, cw, ch))));
       r.images.crops[f.id] = { you: `img/${base}-you.png`, aged: `img/${base}-aged.png` };
     }
 
@@ -101,7 +129,7 @@ export async function writeReport(run: AuditRun, o: WriteOptions): Promise<Writt
           o.browser,
           pairs,
           {
-            you: o.lang === "ja" ? "あなた" : "You",
+            you: o.lang === "ja" ? "元の画面" : "Original",
             aged: o.lang === "ja" ? `${r.profile.age}歳（シミュレーション）` : `Age ${r.profile.age} (simulated)`,
             caption: `${r.url} — age-anything`,
           },
@@ -135,37 +163,65 @@ export async function writeReport(run: AuditRun, o: WriteOptions): Promise<Writt
   await writeFile(html, renderHtml(results, { lang: o.lang }));
   await writeFile(json, `${JSON.stringify(results.length === 1 ? main : results, null, 2)}\n`);
   await writeFile(sarif, `${JSON.stringify(toSarif(results, RULE_METAS), null, 2)}\n`);
-  await writeFile(join(o.outDir, "summary.md"), summaryMarkdown(results));
+  await writeFile(join(o.outDir, "summary.md"), summaryMarkdown(results, { lang: o.lang }));
   const worst = worstSeverity(main.findings);
   await writeFile(join(o.outDir, "badge.svg"), badgeSvg(main.score.overall, String(main.profile.age), worst));
   await writeFile(join(o.outDir, "badge.json"), `${JSON.stringify(shieldsEndpoint(main.score.overall, String(main.profile.age), worst))}\n`);
   return { outDir: o.outDir, html, json, sarif, results, mediaError };
 }
 
-/** Short Markdown summary (for PR comments and CI logs). */
-export function summaryMarkdown(results: AuditResultJson[]): string {
+/** Short Markdown summary (for PR comments and CI logs), in the report's
+ * language. HTML tags in rule text are already in `backticks`, so GitHub's
+ * sanitiser does not strip them. */
+export function summaryMarkdown(results: AuditResultJson[], o: { lang?: "en" | "ja"; reportHref?: string } = {}): string {
+  const lang = o.lang ?? "en";
+  const L = (l: { en: string; ja: string }) => l[lang];
+  const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+  // Page text is not ours: keep it from being read as Markdown or HTML.
+  const quote = (s: string) => {
+    const x = cut(s, 40).replace(/[<>]/g, (c) => (c === "<" ? "&lt;" : "&gt;"));
+    return lang === "ja" ? `「${x}」` : `“${x}”`;
+  };
   const lines: string[] = [];
   for (const r of results) {
-    const sev = { critical: "▲ critical", serious: "◆ serious", moderate: "● moderate", minor: "○ minor" } as const;
+    const tier = tierFor(r.score.overall, worstSeverity(r.findings));
+    const dev = DEVICE_LABEL[r.device.id] ?? r.device.label;
+    const notTested = new Set(r.score.notTested ?? []);
+    const domains = (["vision", "motor", "cognition", "hearing"] as const)
+      .map((d) => (notTested.has(d) ? `${L(DOMAIN_LABEL[d])}${lang === "ja" ? "：確認対象なし" : ": not checked"}` : `${L(DOMAIN_LABEL[d])} ${Math.round(r.score.byDomain[d])}`))
+      .join(lang === "ja" ? "／" : " · ");
     lines.push(
-      `### age-anything · ${r.profile.label.en} · ${r.device.label.en}: **${Math.round(r.score.overall)}/100**`,
+      lang === "ja"
+        ? `### age-anything · ${L(r.profile.label)} · ${L(dev)}：**${Math.round(r.score.overall)}/100・${L(tier.name)}**`
+        : `### age-anything · ${L(r.profile.label)} · ${L(dev)}: **${Math.round(r.score.overall)}/100 · ${L(tier.name)}**`,
       "",
-      `Seeing ${Math.round(r.score.byDomain.vision)} · Pointing ${Math.round(r.score.byDomain.motor)} · Understanding ${Math.round(r.score.byDomain.cognition)} · Hearing ${Math.round(r.score.byDomain.hearing)}`,
+      domains,
       "",
     );
-    if (r.findings.length === 0) lines.push("No problems found for this profile.", "");
+    // One row per rule (the per-severity split is for scoring only).
+    const seen = new Set<string>();
+    const groups = r.findings.filter((f) => !seen.has(f.ruleId) && seen.add(f.ruleId));
+    if (groups.length === 0) lines.push(lang === "ja" ? "この条件では、問題は見つかりませんでした。" : "No problems found for this age and device.", "");
     else {
-      lines.push("| | Finding | Fix |", "|---|---|---|");
-      for (const f of r.findings.slice(0, 10))
-        lines.push(
-          `| ${sev[f.severity]} | ${f.title.en.replace(/\|/g, "\\|")}${f.excerpt ? ` — “${f.excerpt.slice(0, 40).replace(/\|/g, "\\|")}”` : ""} | ${f.fix.en.replace(/\|/g, "\\|")} |`,
-        );
-      if (r.findings.length > 10) lines.push("", `…and ${r.findings.length - 10} more in the full report.`);
+      lines.push(lang === "ja" ? "| | 指摘 | 直し方 |" : "| | Finding | Fix |", "|---|---|---|");
+      for (const f of groups.slice(0, 10))
+        lines.push(`| ${SEV_SHAPE[f.severity]} ${L(SEV_LABEL[f.severity])} | ${cell(L(f.title))}${f.excerpt ? ` — ${cell(quote(f.excerpt))}` : ""} | ${cell(L(f.fix))} |`);
+      const more = groups.length - 10;
+      if (more > 0) {
+        const where = o.reportHref
+          ? `[${lang === "ja" ? "レポート全体" : "the full report"}](${o.reportHref})`
+          : lang === "ja"
+            ? "レポート全体（`index.html`）"
+            : "the full report (`index.html`)";
+        lines.push("", lang === "ja" ? `…ほか${more}件は、${where}をご覧ください。` : `…and ${more} more in ${where}.`);
+      }
       lines.push("");
     }
   }
   lines.push(
-    "<sub>Simulated with [age-anything](https://github.com/TateLyman/age-anything): a design and research tool, not a medical device. Real people vary; test with older adults too.</sub>",
+    lang === "ja"
+      ? "<sub>[age-anything](https://github.com/TateLyman/age-anything) でシミュレーションしました。デザインと研究のためのツールであり、医療機器ではありません。実際の見え方や操作には個人差があります。高齢の方とのテストも行ってください。</sub>"
+      : "<sub>Simulated with [age-anything](https://github.com/TateLyman/age-anything): a design and research tool, not a medical device. Real people vary; test with older adults too.</sub>",
   );
   return `${lines.join("\n")}\n`;
 }

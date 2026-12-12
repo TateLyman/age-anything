@@ -5,7 +5,10 @@ import type { Domain, Finding } from "./types.ts";
 export interface SimSummaryItem {
   key: string;
   label: { en: string; ja: string };
-  value: string;
+  /** The value in plain words. */
+  value: { en: string; ja: string };
+  /** The same value in the models' own units, for experts (optional). */
+  technical?: string;
   citations: string[];
 }
 

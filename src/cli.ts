@@ -14,11 +14,13 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { type AuditRun, auditCapture, auditUrl, type LightLevel } from "./audit/audit.ts";
+import { DEVICE_LABEL, DOMAIN_LABEL, SEV_LABEL } from "./audit/labels.ts";
 import { DEFAULT_AGE, parseAges } from "./audit/profiles.ts";
 import { ALL_RULES } from "./audit/rules/index.ts";
 import { launchBrowser } from "./capture/browser.ts";
 import { captureFromPng } from "./capture/screenshot.ts";
-import { tierFor, worstSeverity } from "./report/badge.ts";
+import { TIERS, tierFor, worstSeverity } from "./report/badge.ts";
+import { cut } from "./report/html.ts";
 import { writeReport } from "./report/write.ts";
 import { DEVICES } from "./science/devices.ts";
 import { AMBIENT, type Correction } from "./science/vision.ts";
@@ -55,7 +57,9 @@ const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const c = (code: string, s: string) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s);
 const bold = (s: string) => c("1", s);
 const dim = (s: string) => c("2", s);
-const SEV_COLOR = { critical: "31;1", serious: "31", moderate: "33", minor: "2" } as const;
+/** Severity words are coloured AND spelled out; nothing a reader must see is
+ * dimmed (SGR 2 is unreadable in many terminal themes). */
+const SEV_COLOR = { critical: "31;1", serious: "31;1", moderate: "33;1", minor: "1" } as const;
 
 function systemLang(): "en" | "ja" {
   const l = process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale || "";
@@ -84,23 +88,36 @@ function oneOf<T extends string>(name: string, v: string, allowed: readonly T[])
 
 function printSummary(run: AuditRun, outHtml: string, lang: "en" | "ja") {
   const L = (f: { en: string; ja: string }) => f[lang];
+  const ja = lang === "ja";
+  const top = TIERS[0]!;
   for (const pr of run.runs) {
     const r = pr.result;
     const s = r.score.overall;
     const tier = tierFor(s, worstSeverity(r.findings));
-    console.log(`\n${bold(L(r.profile.label))} ${dim(`· ${L(r.device.label)}`)}`);
+    const dev = DEVICE_LABEL[r.device.id] ?? r.device.label;
+    const notTested = new Set(r.score.notTested ?? []);
+    console.log(`\n${bold(L(r.profile.label))} · ${L(dev)}`);
     console.log(
-      `  ${bold(`${Math.round(s)}/100`)}  ${tier.label}   ${dim(
-        Object.entries(r.score.byDomain)
-          .map(([d, v]) => `${d} ${Math.round(v)}`)
-          .join(" · "),
-      )}`,
+      ja
+        ? `  ${bold(`スコア ${Math.round(s)}/100`)}：${bold(L(tier.name))}（${top.min}点以上で「${top.name.ja}」）`
+        : `  ${bold(`Score ${Math.round(s)}/100`)}: ${bold(L(tier.name))} (${top.min}+ is ${top.name.en})`,
     );
-    const top = r.findings.slice(0, 5);
-    for (const [i, f] of top.entries()) {
-      console.log(`  ${i + 1}. ${c(SEV_COLOR[f.severity], f.severity.padEnd(8))} ${L(f.title)}${f.excerpt ? dim(` — “${f.excerpt.slice(0, 50)}”`) : ""}`);
+    console.log(
+      `  ${(["vision", "motor", "cognition", "hearing"] as const)
+        .map((d) => (notTested.has(d) ? `${L(DOMAIN_LABEL[d])}${ja ? "：確認対象なし" : ": not checked"}` : `${L(DOMAIN_LABEL[d])} ${Math.round(r.score.byDomain[d])}`))
+        .join(" · ")}`,
+    );
+    // One line per rule; the per-severity split is for scoring only.
+    const seen = new Set<string>();
+    const groups = r.findings.filter((f) => !seen.has(f.ruleId) && seen.add(f.ruleId));
+    const shown = groups.slice(0, 5);
+    for (const [i, f] of shown.entries()) {
+      const sev = ja ? L(SEV_LABEL[f.severity]) : SEV_LABEL[f.severity].en.toUpperCase();
+      const ex = f.excerpt ? (ja ? ` 「${cut(f.excerpt, 50)}」` : ` — “${cut(f.excerpt, 50)}”`) : "";
+      console.log(`  ${i + 1}. ${c(SEV_COLOR[f.severity], ja ? sev + " ".repeat(Math.max(1, 7 - 2 * sev.length)) : sev.padEnd(9))} ${L(f.title)}${ex}`);
     }
-    if (r.findings.length > top.length) console.log(dim(`     …and ${r.findings.length - top.length} more in the report`));
+    const more = groups.length - shown.length;
+    if (more > 0) console.log(ja ? `     …ほか${more}件はレポートをご覧ください。` : `     …and ${more} more in the report.`);
   }
   console.log(`\n${lang === "ja" ? "レポート" : "Report"}: ${bold(outHtml)}`);
 }

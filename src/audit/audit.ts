@@ -26,6 +26,7 @@ import { interp } from "../util/stats.ts";
 import { VERSION } from "../version.ts";
 import { measureTextContrast } from "./color.ts";
 import type { LegibilityReference, RuleContext } from "./context.ts";
+import { DEVICE_LABEL } from "./labels.ts";
 import { type AgeProfile, EXTRAPOLATION_AGE, profileFor } from "./profiles.ts";
 import type { AuditResultJson } from "./result.ts";
 import { ALL_RULES } from "./rules/index.ts";
@@ -200,7 +201,7 @@ export function auditCapture(capture: Capture, o: AuditOptions, light: LightLeve
       lang: capture.facts.lang,
       generatedAt: new Date().toISOString(),
       profile: { id: profile.id, age: profile.age, label: profile.label, conditions: profile.conditions },
-      device: { id: o.device.id, label: o.device.label, viewingDistanceCm: o.device.viewingDistanceCm, input: o.device.input },
+      device: { id: o.device.id, label: DEVICE_LABEL[o.device.id] ?? o.device.label, viewingDistanceCm: o.device.viewingDistanceCm, input: o.device.input },
       score: score(findings, { tested: testedDomains(capture.facts) }),
       findings,
       simulation: simulationSummary(profile, o.device, summary, light),

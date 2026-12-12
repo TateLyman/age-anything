@@ -30,7 +30,9 @@ export interface StandardRef {
   standard: string;
   /** e.g. "1.4.3", "2.5.8" */
   clause: string;
-  title: string;
+  /** The official title: W3C English, and the WAIC Japanese translation
+   * (for JIS X 8341-3 the JIS title, and the matching WCAG 2.0 English). */
+  title: L10n;
   url: string;
   level?: "A" | "AA" | "AAA";
   /** True when this finding is a strict failure of that clause; false when
@@ -40,13 +42,16 @@ export interface StandardRef {
 }
 
 export interface Measurement {
-  /** What was measured, e.g. "x-height (arcmin)". */
-  name: string;
+  /** What was measured, in plain words, e.g. "Font size" / "文字サイズ". */
+  name: L10n;
   value: number;
   threshold: number;
   unit: string;
   /** "min" = value must be ≥ threshold; "max" = value must be ≤ threshold. */
   direction: "min" | "max";
+  /** Context only: there is no pass/fail line, so reports show no "Needed"
+   * value (the threshold is kept for the JSON). */
+  informational?: boolean;
 }
 
 export interface Finding {

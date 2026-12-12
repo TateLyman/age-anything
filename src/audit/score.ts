@@ -50,8 +50,7 @@ export function testedDomains(facts: PageFacts): Record<Domain, boolean> {
   return {
     vision: hasText || !!facts.viewportMeta,
     motor: hasTargets || facts.hoverRules.length > 0,
-    cognition:
-      hasText || hasTargets || facts.movingRegions.length > 0 || facts.overlays.length > 0 || facts.infiniteAnimations > 0 || (facts.metaRefreshSeconds ?? 0) > 0,
+    cognition: hasText || hasTargets || facts.movingRegions.length > 0 || facts.overlays.length > 0 || facts.infiniteAnimations > 0 || (facts.metaRefreshSeconds ?? 0) > 0,
     hearing: facts.media.length > 0,
   };
 }

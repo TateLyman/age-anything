@@ -110,11 +110,11 @@ export const JARGON: { term: RegExp; label: string; plain: string; lang: "en" | 
   { term: /クッキー/u, label: "クッキー", plain: "閲覧情報の保存", lang: "ja" },
   { term: /キャッシュ/u, label: "キャッシュ", plain: "一時的に保存した情報", lang: "ja" },
   { term: /スワイプ/u, label: "スワイプ", plain: "指で画面をなぞる", lang: "ja" },
-  { term: /タップ/u, label: "タップ", plain: "指で軽く押す", lang: "ja" },
+  // タップ is not listed: smartphone users widely understand it (research/reviews/a11y-ux-ja.md C7).
   { term: /ダッシュボード/u, label: "ダッシュボード", plain: "ご利用状況のまとめ", lang: "ja" },
   { term: /トグル/u, label: "トグル", plain: "入/切の切り替え", lang: "ja" },
   { term: /アカウント/u, label: "アカウント", plain: "ご利用者登録", lang: "ja" },
-  { term: /ログイン/u, label: "ログイン", plain: "利用を始める（本人確認）", lang: "ja" },
+  { term: /ログイン/u, label: "ログイン", plain: "ログイン（利用者の確認）と説明を添える", lang: "ja" },
   { term: /二段階認証|2段階認証|多要素認証/u, label: "二段階認証", plain: "電話などに届く番号での確認", lang: "ja" },
   { term: /ワンタイムパスワード/u, label: "ワンタイムパスワード", plain: "一回だけ使える確認番号", lang: "ja" },
   { term: /プッシュ通知/u, label: "プッシュ通知", plain: "スマホへのお知らせ", lang: "ja" },

@@ -32,7 +32,10 @@ const CAP: Record<Severity, number> = { critical: 2, serious: 1, moderate: 0, mi
 /** Tier for a score, capped by the worst severity found (if given), so the
  * word never contradicts the findings ("Age-Ready" with a critical problem). */
 export function tierFor(score: number, worst?: Severity): BadgeTier {
-  const i = Math.max(0, TIERS.findIndex((t) => score >= t.min));
+  const i = Math.max(
+    0,
+    TIERS.findIndex((t) => score >= t.min),
+  );
   return TIERS[Math.max(i, worst ? CAP[worst] : 0)] ?? TIERS[TIERS.length - 1]!;
 }
 

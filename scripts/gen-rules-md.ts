@@ -11,7 +11,8 @@ export function rulesMarkdown(): string {
   ];
   for (const r of ALL_RULES) {
     out.push(`## ${r.meta.id}`, "", `**${r.meta.title.en}** / ${r.meta.title.ja} — domain: ${r.meta.domain}`, "", r.meta.rationale.en, "", r.meta.rationale.ja, "");
-    if (r.meta.standards.length) out.push(`Standards: ${r.meta.standards.map((s) => `${s.standard} ${s.clause} ${s.title}`).join("; ")}`, "");
+    if (r.meta.standards.length)
+      out.push(`Standards: ${r.meta.standards.map((s) => `${s.standard} ${s.clause} ${s.standard.startsWith("JIS") ? s.title.ja : s.title.en}`).join("; ")}`, "");
     out.push(`Sources: ${r.meta.citations.join(", ")} (see SCIENCE.md)`, "");
   }
   return out.join("\n");

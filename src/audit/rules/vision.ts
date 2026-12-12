@@ -13,7 +13,7 @@ import { STD } from "../standards.ts";
 
 export { michelsonAtEye } from "../legibility.ts";
 
-import { isCjkText } from "../text.ts";
+import { isCjkText, scriptStats } from "../text.ts";
 import type { Severity } from "../types.ts";
 
 const inCapture = (y: number, h: number, covered: number) => y + h <= covered;
@@ -32,10 +32,10 @@ export const textLegibility: Rule = {
   meta: {
     id: "text-legibility-loss",
     domain: "vision",
-    title: { en: "Text is too faint for older eyes", ja: "高齢の目には文字が薄すぎる" },
+    title: { en: "Text is too faint for older eyes", ja: "文字が薄く、高齢の方には読みにくい" },
     rationale: {
       en: "Measures each text's stroke contrast after simulating the older eye (lens, straylight, focus at the real viewing distance, contrast-sensitivity loss) and compares it with black text at the smallest size this person reads at full speed, simulated the same way. Text that arrives fainter than that yardstick is hard to read even when it is large and passes WCAG.",
-      ja: "高齢の目（水晶体、眼内散乱光、実際の視距離でのピント、コントラスト感度の低下）をシミュレーションした後の文字の線のコントラストを測り、その人がすらすら読める最小サイズの黒い文字（同じ方法でシミュレーション）と比べます。この基準より薄く届く文字は、大きくて WCAG を満たしていても読みにくくなります。",
+      ja: "高齢の方の目（水晶体、目の中で散る光、実際の画面との距離でのピント、コントラスト感度の低下）をシミュレーションした後の文字の線のコントラストを測り、その人がすらすら読める最小サイズの黒い文字（同じ方法でシミュレーション）と比べます。この基準より薄く届く文字は、大きくて WCAG を満たしていても読みにくくなります。",
     },
     citations: ["peli1990", "georgesonSullivan1975", "mantiukRamponi", "owsley1983", "cie146", "calabrese2016"],
     standards: STD.contrastEnhanced(),
@@ -76,24 +76,43 @@ export const textLegibility: Rule = {
         value: margin,
         confidence: as.fromPixels ? 0.6 : 0.8,
         measurements: [
-          { name: "Contrast at the eye vs. black text at critical print size", value: margin * 100, threshold: 75, unit: "%", direction: "min" },
-          { name: "Colour contrast (Michelson)", value: colourContrast, threshold: 0, unit: "", direction: "min" },
-          { name: "Share of that contrast reaching the eye", value: kept * 100, threshold: ref.atCps * 100, unit: "%", direction: "min" },
+          {
+            name: { en: "How clearly this text reaches the eye, compared with plain black text", ja: "黒い文字と比べた、目に届く文字のはっきりさ" },
+            value: margin * 100,
+            threshold: 75,
+            unit: "%",
+            direction: "min",
+          },
+          {
+            name: { en: "Colour contrast (Michelson, for experts)", ja: "色のコントラスト（マイケルソン、専門家向け）" },
+            value: colourContrast,
+            threshold: 0,
+            unit: "",
+            direction: "min",
+            informational: true,
+          },
+          {
+            name: { en: "Share of the colour contrast that reaches the eye (for experts)", ja: "色のコントラストのうち目に届く割合（専門家向け）" },
+            value: kept * 100,
+            threshold: ref.atCps * 100,
+            unit: "%",
+            direction: "min",
+          },
         ],
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
       title: {
         en: n > 1 ? `${n} text elements are too faint for older eyes` : "Text is too faint for older eyes",
-        ja: n > 1 ? `${n}か所の文字が高齢の目には薄すぎる` : "文字が高齢の目には薄すぎる",
+        ja: n > 1 ? `文字が薄く読みにくい箇所が${n}か所` : "文字が薄く、高齢の方には読みにくい",
       },
       description: {
         en: `After simulating the eye at ${ctx.age}, this text reaches the retina with ${pct(w.value!)} of the contrast that plain black text of a comfortably readable size does. Light grey, thin or coloured lettering loses contrast first.`,
-        ja: `${ctx.age}歳の目をシミュレーションすると、この文字が網膜に届くコントラストは、楽に読めるサイズの黒い文字の ${pct(w.value!)} しかありません。薄い灰色・細い・色付きの文字ほど先にコントラストを失います。`,
+        ja: `${ctx.age}歳の目をシミュレーションすると、この文字が網膜に届くコントラストは、楽に読める大きさの黒い文字の${pct(w.value!)}しかありません。薄い灰色・細字・色付きの文字ほど、先にコントラストを失います。`,
       },
       fix: {
-        en: "Darken the text (aim for ≥ 7:1), use a regular or bold weight instead of light/thin, and avoid placing text on tinted or image backgrounds.",
-        ja: "文字色を濃くし（7:1 以上が目安）、細い書体ではなく標準か太字を使い、色付きや画像の背景に文字を置かないでください。",
+        en: "Darken the text (aim for at least 7:1), use a regular or bold weight instead of light or thin, and avoid placing text on tinted or image backgrounds.",
+        ja: "文字色を濃くし（7:1以上が目安）、細字ではなく、標準（Regular）以上の太さを使い、色付きや画像の背景に文字を置かないでください。",
       },
     }));
   },
@@ -107,7 +126,7 @@ export const textSize: Rule = {
     title: { en: "Text is too small to read at full speed", ja: "文字が小さく、すらすら読めない" },
     rationale: {
       en: "Compares each text's x-height, as a visual angle at the device's real viewing distance, with the MNREAD critical print size for the simulated age (Calabrèse et al. 2016): below it, reading speed drops rapidly. Assumes the person wears their usual reading correction. Applies to Latin-script text.",
-      ja: "各文字の x ハイト（実際の視距離での視角）を、その年齢の MNREAD 臨界文字サイズ（Calabrèse ら 2016）と比較します。これより小さいと読書速度が急に落ちます。普段の老眼鏡を使っている前提です。ラテン文字が対象です。",
+      ja: "各文字のxハイト（英小文字「x」の高さ。実際の画面との距離での視角）を、その年齢の MNREAD 臨界文字サイズ（Calabrèse ら 2016）と比較します。これより小さいと読書速度が急に落ちます。普段の老眼鏡を使っている前提です。ラテン文字が対象です。",
     },
     citations: ["calabrese2016"],
     standards: STD.resize(false),
@@ -133,24 +152,36 @@ export const textSize: Rule = {
         severity: sev,
         value: needPx,
         measurements: [
-          { name: "Print size (logMAR, from x-height)", value: logMAR, threshold: cps, unit: "logMAR", direction: "min" },
-          { name: "x-height visual angle", value: arcmin, threshold: 5 * 10 ** cps, unit: "arcmin", direction: "min" },
-          { name: "Font size", value: t.fontSizePx, threshold: needPx, unit: "px", direction: "min" },
+          { name: { en: "Font size", ja: "文字サイズ" }, value: t.fontSizePx, threshold: needPx, unit: "px", direction: "min" },
+          {
+            name: { en: "Print size (logMAR, from x-height; for experts)", ja: "文字の大きさ（logMAR、xハイトから算出。専門家向け）" },
+            value: logMAR,
+            threshold: cps,
+            unit: "logMAR",
+            direction: "min",
+          },
+          {
+            name: { en: "Height of a lower-case x as seen by the eye (for experts)", ja: "英小文字「x」の見かけの高さ（専門家向け）" },
+            value: arcmin,
+            threshold: 5 * 10 ** cps,
+            unit: "arcmin",
+            direction: "min",
+          },
         ],
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
       title: {
         en: n > 1 ? `${n} text elements are too small to read comfortably` : "Text is too small to read comfortably",
-        ja: n > 1 ? `${n}か所の文字が小さすぎる` : "文字が小さすぎる",
+        ja: n > 1 ? `文字が小さすぎる箇所が${n}か所` : "文字が小さすぎる",
       },
       description: {
-        en: `At ${ctx.device.viewingDistanceCm} cm this text is below the size at which a ${ctx.age}-year-old can read at full speed (MNREAD critical print size). Reading slows sharply and errors rise.`,
-        ja: `${ctx.device.viewingDistanceCm}cm の距離では、${ctx.age}歳の人がすらすら読めるサイズ（MNREAD 臨界文字サイズ）を下回ります。読む速さが大きく落ち、読み間違いが増えます。`,
+        en: `At ${ctx.device.viewingDistanceCm} cm this text is smaller than the smallest size a ${ctx.age}-year-old can read at full speed (the MNREAD critical print size). Reading slows sharply and errors rise.`,
+        ja: `画面から${ctx.device.viewingDistanceCm}cmの距離で見ると、この文字は${ctx.age}歳の方がすらすら読める大きさ（臨界文字サイズ）より小さくなります。読む速さが大きく落ち、読み間違いが増えます。`,
       },
       fix: {
         en: `Use at least ${Math.ceil(w.value!)} px for this text at this font, and respect user zoom.`,
-        ja: `この書体では少なくとも ${Math.ceil(w.value!)}px にし、利用者の拡大操作を妨げないでください。`,
+        ja: `この書体では少なくとも${Math.ceil(w.value!)}pxにし、利用者の拡大操作を妨げないでください。`,
       },
     }));
   },
@@ -164,7 +195,7 @@ export const cjkTextSize: Rule = {
     title: { en: "Japanese/Chinese text is too small", ja: "日本語・中国語の文字が小さすぎる" },
     rationale: {
       en: "Japanese and Chinese characters pack many strokes into one em, so they need more size than Latin letters. Japan's Digital Agency design system sets 16 CSS px as the baseline for body text and does not allow sizes under 14 px in principle; we apply the same line to Chinese.",
-      ja: "日本語の文字は1文字に多くの画数が入るため、ラテン文字より大きなサイズが必要です。デジタル庁デザインシステムは本文16px を基準とし、14px 未満を原則として使わないとしています。",
+      ja: "日本語の文字は1文字に多くの画数が入るため、ラテン文字より大きなサイズが必要です。デジタル庁デザインシステムは本文16pxを基準とし、14px未満を原則として使わないとしています。中国語にも同じ基準を当てはめます。",
     },
     citations: ["digitalAgencyDS"],
     standards: STD.resize(false),
@@ -172,9 +203,13 @@ export const cjkTextSize: Rule = {
   },
   run(ctx) {
     const inst: Instance[] = [];
+    let ja = 0;
+    let zh = 0;
     for (const t of ctx.facts.texts) {
       if (t.text.length < 2 || !isCjkText(t.text, t.lang)) continue;
       if (t.fontSizePx >= 16) continue;
+      if (/^ja/i.test(t.lang) || scriptStats(t.text).isJapanese) ja++;
+      else if (/^zh/i.test(t.lang)) zh++;
       const sev: Severity = t.fontSizePx < 14 ? (t.role === "caption" ? "moderate" : "serious") : "minor";
       inst.push({
         selector: t.selector,
@@ -183,19 +218,21 @@ export const cjkTextSize: Rule = {
         badness: 16 - t.fontSizePx,
         severity: sev,
         value: t.fontSizePx,
-        measurements: [{ name: "Font size", value: t.fontSizePx, threshold: 16, unit: "px", direction: "min" }],
+        measurements: [{ name: { en: "Font size", ja: "文字サイズ" }, value: t.fontSizePx, threshold: 16, unit: "px", direction: "min" }],
       });
     }
+    // Name the language we found; say both only when it is unclear.
+    const name = ja > 0 && zh === 0 ? { en: "Japanese", ja: "日本語" } : zh > 0 && ja === 0 ? { en: "Chinese", ja: "中国語" } : { en: "Japanese/Chinese", ja: "日本語・中国語" };
     return grouped(this.meta, inst, (w, n) => ({
       title: {
-        en: n > 1 ? `${n} Japanese/Chinese text elements are too small` : "Japanese/Chinese text is too small",
-        ja: n > 1 ? `${n}か所の日本語・中国語が小さすぎる` : "日本語・中国語の文字が小さすぎる",
+        en: n > 1 ? `${n} ${name.en} text elements are too small` : `${name.en} text is too small`,
+        ja: n > 1 ? `${name.ja}の文字が小さすぎる箇所が${n}か所` : `${name.ja}の文字が小さすぎる`,
       },
       description: {
         en: `This text is ${r1(w.value!)} px. Kanji with many strokes blur together at small sizes, especially for older readers.`,
-        ja: `この文字は ${r1(w.value!)}px です。画数の多い漢字は、小さいと線がつぶれて判別しにくくなります。高齢の方では特にそうです。`,
+        ja: `この文字は${r1(w.value!)}pxです。画数の多い漢字は、小さいと線がつぶれて見分けにくくなります。高齢の方では、特にその傾向が強くなります。`,
       },
-      fix: { en: "Use at least 16 px for Japanese body text and never under 14 px.", ja: "本文は16px 以上にし、14px 未満は使わないでください。" },
+      fix: { en: `Use at least 16 px for ${name.en} body text and never under 14 px.`, ja: "本文は16px以上にし、14px未満は使わないでください。" },
     }));
   },
 };
@@ -209,7 +246,7 @@ export const contrastMinimum: Rule = {
     title: { en: "Text contrast is below WCAG minimum", ja: "文字のコントラストが WCAG の最低基準未満" },
     rationale: {
       en: "WCAG 2.2 SC 1.4.3 (JIS X 8341-3 1.4.3) requires 4.5:1 for normal text and 3:1 for large text. Older eyes lose contrast first, so failing this is especially costly.",
-      ja: "WCAG 2.2 達成基準 1.4.3（JIS X 8341-3 1.4.3）は、通常の文字で 4.5:1、大きな文字で 3:1 を求めています。加齢でまずコントラスト感度が落ちるため、特に影響が大きくなります。",
+      ja: "WCAG 2.2 達成基準 1.4.3（JIS X 8341-3 1.4.3）は、通常の文字で4.5:1、大きな文字で3:1を求めています。加齢でまずコントラスト感度が落ちるため、特に影響が大きくなります。",
     },
     citations: ["wcag22", "jisx8341"],
     standards: STD.contrastMin(true),
@@ -234,21 +271,21 @@ export const contrastMinimum: Rule = {
         severity: ratio < need / 1.5 ? "serious" : "moderate",
         value: ratio,
         confidence: t.backgroundUncertain ? 0.6 : 0.95,
-        measurements: [{ name: "Contrast ratio", value: ratio, threshold: need, unit: ":1", direction: "min" }],
+        measurements: [{ name: { en: "Contrast ratio", ja: "コントラスト比" }, value: ratio, threshold: need, unit: ":1", direction: "min" }],
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
       title: {
         en: n > 1 ? `${n} text elements fail WCAG contrast` : "Text fails WCAG contrast",
-        ja: n > 1 ? `${n}か所の文字がコントラスト基準未満` : "文字がコントラスト基準未満",
+        ja: n > 1 ? `コントラストが基準に届かない文字が${n}か所` : "文字のコントラストが基準に届かない",
       },
       description: {
         en: `Contrast is ${r1(w.value!)}:1. This fails WCAG 2.2 for everyone, and older readers are affected most.`,
-        ja: `コントラスト比は ${r1(w.value!)}:1 です。WCAG 2.2 を満たしておらず、特に高齢の方に影響します。`,
+        ja: `コントラスト比は${r1(w.value!)}:1です。WCAG 2.2 を満たしておらず、特に高齢の方に影響します。`,
       },
       fix: {
         en: "Darken the text or lighten the background to reach at least 4.5:1 (7:1 recommended for older readers).",
-        ja: "文字を濃くするか背景を明るくして、4.5:1 以上（高齢者向けには 7:1 を推奨）にしてください。",
+        ja: "文字を濃くするか背景を明るくして、4.5:1以上（高齢の方向けには7:1を推奨）にしてください。",
       },
     }));
   },
@@ -258,10 +295,10 @@ export const zoomBlocked: Rule = {
   meta: {
     id: "zoom-blocked",
     domain: "vision",
-    title: { en: "Pinch-zoom is disabled", ja: "ピンチで拡大できない" },
+    title: { en: "Pinch-zoom is disabled", ja: "2本の指で拡大（ピンチアウト）できない" },
     rationale: {
       en: "A viewport meta tag with user-scalable=no or maximum-scale below 2 stops people from enlarging text — the single most common coping strategy of older smartphone users.",
-      ja: "viewport の meta タグで user-scalable=no や maximum-scale が2未満に設定されていると、文字を拡大できません。高齢のスマホ利用者が最もよく使う対処法が封じられます。",
+      ja: "viewport の meta タグで user-scalable=no や maximum-scale が2未満に設定されていると、文字を拡大できません。スマートフォンを使う高齢の方が最もよく使う工夫（文字を拡大して読むこと）ができなくなります。",
     },
     citations: ["wcag22"],
     standards: STD.resize(true),
@@ -278,13 +315,15 @@ export const zoomBlocked: Rule = {
       single(this.meta, {
         severity: "serious",
         title: this.meta.title,
-        description: { en: `The page sets "${vm}", which blocks pinch-zoom.`, ja: `ページが「${vm}」を指定しているため、ピンチによる拡大ができません。` },
+        description: { en: `The page sets "${vm}", which blocks pinch-zoom.`, ja: `ページが「${vm}」を指定しているため、2本の指で広げる操作（ピンチアウト）で拡大できません。` },
         fix: {
           en: 'Remove user-scalable=no and maximum-scale (use "width=device-width, initial-scale=1").',
           ja: "user-scalable=no と maximum-scale を削除してください（width=device-width, initial-scale=1 を使用）。",
         },
         excerpt: vm,
-        measurements: [{ name: "maximum-scale", value: noScale ? 1 : maxScale, threshold: 2, unit: "×", direction: "min" }],
+        measurements: [
+          { name: { en: "Largest zoom allowed (maximum-scale)", ja: "拡大できる上限（maximum-scale）" }, value: noScale ? 1 : maxScale, threshold: 2, unit: "×", direction: "min" },
+        ],
         count: 1,
         confidence: 0.98,
       }),
@@ -299,7 +338,7 @@ export const lineHeight: Rule = {
     title: { en: "Lines are packed too tightly", ja: "行間が狭すぎる" },
     rationale: {
       en: "Paragraphs with line height under 1.5× the font size are harder to track from line to line, especially with reduced acuity. WCAG 1.4.8 (AAA) and the Digital Agency design system recommend ≥ 1.5.",
-      ja: "行間が文字サイズの1.5倍未満の段落は、次の行を追いにくくなります。視力が落ちると特にそうです。WCAG 1.4.8（AAA）とデジタル庁デザインシステムは1.5以上を推奨しています。",
+      ja: "行間が文字サイズの1.5倍未満の段落は、次の行を追いにくくなります。視力が落ちると、特にその傾向が強くなります。WCAG 1.4.8（AAA）とデジタル庁デザインシステムは1.5以上を推奨しています。",
     },
     citations: ["wcag22", "digitalAgencyDS"],
     standards: STD.visualPresentation(),
@@ -319,13 +358,13 @@ export const lineHeight: Rule = {
         severity: ratio < 1.25 ? "moderate" : "minor",
         value: ratio,
         confidence: 0.7,
-        measurements: [{ name: "Line height ÷ font size", value: ratio, threshold: 1.5, unit: "×", direction: "min" }],
+        measurements: [{ name: { en: "Line height ÷ font size", ja: "行の高さ ÷ 文字サイズ" }, value: ratio, threshold: 1.5, unit: "×", direction: "min" }],
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
       title: { en: n > 1 ? `${n} paragraphs have tight line spacing` : "Paragraph has tight line spacing", ja: n > 1 ? `${n}か所の段落で行間が狭い` : "段落の行間が狭い" },
-      description: { en: `Line height is ${r1(w.value!)}× the font size.`, ja: `行の高さが文字サイズの ${r1(w.value!)} 倍です。` },
-      fix: { en: "Set line-height to at least 1.5 (1.7 is comfortable for Japanese).", ja: "line-height を1.5以上にしてください（日本語は1.7程度が読みやすい）。" },
+      description: { en: `Line height is ${r1(w.value!)}× the font size.`, ja: `行の高さが文字サイズの${r1(w.value!)}倍です。` },
+      fix: { en: "Set line-height to at least 1.5 (1.7 is comfortable for Japanese).", ja: "line-height を1.5以上にしてください（日本語では1.7程度が読みやすくなります）。" },
     }));
   },
 };

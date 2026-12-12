@@ -40,7 +40,7 @@ export function toSarif(results: AuditResult[], rules: RuleMeta[]): object {
               helpUri: `https://github.com/TateLyman/age-anything/blob/main/docs/rules.md#${r.id}`,
               help: {
                 text: `${r.rationale.en}\n\nStandards: ${r.standards.map((s) => `${s.standard} ${s.clause}`).join(", ") || "older-adult guidance"}`,
-                markdown: `${r.rationale.en}\n\n${r.standards.map((s) => `- [${s.standard} ${s.clause} ${s.title}](${s.url})`).join("\n")}`,
+                markdown: `${r.rationale.en}\n\n${r.standards.map((s) => `- [${s.standard} ${s.clause} ${s.title.en}](${s.url})`).join("\n")}`,
               },
               properties: { tags: ["accessibility", "older-adults", r.domain], domain: r.domain },
             })),

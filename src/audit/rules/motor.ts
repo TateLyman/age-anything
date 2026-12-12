@@ -53,8 +53,15 @@ function mouseTargets(meta: Rule["meta"], ctx: Parameters<Rule["run"]>[0]) {
       value: s,
       confidence: 0.9,
       measurements: [
-        { name: "Smaller side of target", value: s, threshold: 24, unit: "px", direction: "min" },
-        { name: "Extra pointing time vs a 44 px target (Fitts, age-adjusted)", value: extra, threshold: 0, unit: "ms", direction: "max" },
+        { name: { en: "Shorter side of the button or link", ja: "ボタン・リンクの短い辺" }, value: s, threshold: 24, unit: "px", direction: "min" },
+        {
+          name: { en: "Extra time to point at it, compared with a 44 px button (Fitts, age-adjusted)", ja: "44pxのボタンと比べて余分にかかる時間（フィッツの法則、年齢で補正）" },
+          value: extra,
+          threshold: 0,
+          unit: "ms",
+          direction: "max",
+          informational: true,
+        },
       ],
     });
   }
@@ -63,16 +70,16 @@ function mouseTargets(meta: Rule["meta"], ctx: Parameters<Rule["run"]>[0]) {
     inst,
     (w, n) => ({
       title: {
-        en: n > 1 ? `${n} click targets are smaller than 24 px` : "A click target is smaller than 24 px",
-        ja: n > 1 ? `${n}個のクリック対象が24px 未満` : "クリック対象が24px 未満",
+        en: n > 1 ? `${n} buttons and links are smaller than 24 px` : "A button or link is smaller than 24 px",
+        ja: n > 1 ? `24px未満のボタン・リンクが${n}個` : "24px未満のボタン・リンク",
       },
       description: {
-        en: `"${w.excerpt}" is ${r1(w.value!)} px at its smallest. Older adults point more slowly and less steadily (Fitts slope ≈ 175 vs 100 ms/bit), so small targets cost time and cause slips.`,
-        ja: `「${w.excerpt}」は最も狭いところで ${r1(w.value!)}px です。高齢者はポインタの動きが遅く不安定になる（Fitts の傾き 約175 対 100 ms/bit）ため、小さい対象は時間がかかり、押し損ねの原因になります。`,
+        en: `"${w.excerpt}" is ${r1(w.value!)} px at its smallest. Older adults take about 75% longer to hit a small target and slip more often.`,
+        ja: `「${w.excerpt}」は最も狭いところで${r1(w.value!)}pxです。高齢の方は、小さいボタンを押すのに若い人より7割ほど長くかかり、押し損ねも増えます。`,
       },
       fix: {
         en: "Make the clickable area at least 24×24 px (44×44 px recommended for older adults); padding counts.",
-        ja: "クリックできる範囲を24×24px 以上（高齢者向けには44×44px を推奨）にしてください。余白も含められます。",
+        ja: "クリックできる範囲を24×24px以上（高齢の方向けには44×44pxを推奨）にしてください。余白（padding）を含めた大きさで構いません。",
       },
     }),
     { standards: () => [...STD.targetMin(true), ...STD.targetEnhanced()] },
@@ -130,10 +137,28 @@ export const targetMiss: Rule = {
         value: pMiss,
         confidence: wcagFail ? 0.95 : 0.8,
         measurements: [
-          { name: "Predicted miss rate", value: pMiss * 100, threshold: 5, unit: "%", direction: "max" },
-          { name: "Target width", value: cssPxToMm(t.rect.w, ctx.device), threshold: cssPxToMm(need, ctx.device), unit: "mm", direction: "min" },
-          { name: "Target height", value: cssPxToMm(t.rect.h, ctx.device), threshold: cssPxToMm(need, ctx.device), unit: "mm", direction: "min" },
-          { name: "Target size (CSS px)", value: Math.min(t.rect.w, t.rect.h), threshold: Math.ceil(need), unit: "px", direction: "min" },
+          { name: { en: "Predicted miss rate", ja: "外れる確率（予測）" }, value: pMiss * 100, threshold: 5, unit: "%", direction: "max" },
+          {
+            name: { en: "Width of the button or link", ja: "ボタンの幅" },
+            value: cssPxToMm(t.rect.w, ctx.device),
+            threshold: cssPxToMm(need, ctx.device),
+            unit: "mm",
+            direction: "min",
+          },
+          {
+            name: { en: "Height of the button or link", ja: "ボタンの高さ" },
+            value: cssPxToMm(t.rect.h, ctx.device),
+            threshold: cssPxToMm(need, ctx.device),
+            unit: "mm",
+            direction: "min",
+          },
+          {
+            name: { en: "Size of the button or link (CSS px)", ja: "ボタンの大きさ（CSS px）" },
+            value: Math.min(t.rect.w, t.rect.h),
+            threshold: Math.ceil(need),
+            unit: "px",
+            direction: "min",
+          },
         ],
       });
     }
@@ -143,16 +168,16 @@ export const targetMiss: Rule = {
       inst,
       (w, n) => ({
         title: {
-          en: n > 1 ? `${n} controls are missed on ${pct(w.value!)}+ of ${verb.en}s` : `This control is missed on ${pct(w.value!)} of ${verb.en}s`,
-          ja: n > 1 ? `${n}個の操作対象で、${verb.ja}が外れやすい（最大${pct(w.value!)}）` : `${verb.ja}の${pct(w.value!)}が外れる`,
+          en: n > 1 ? `${n} buttons and links are missed on up to ${pct(w.value!)} of ${verb.en}s` : `This button or link is missed on ${pct(w.value!)} of ${verb.en}s`,
+          ja: n > 1 ? `押し損ねやすいボタン・リンクが${n}個（最大${pct(w.value!)}で外れる）` : `${pct(w.value!)}の確率で押し損ねるボタン・リンク`,
         },
         description: {
           en: `A ${ctx.age}-year-old aiming at "${w.excerpt}" misses it about ${pct(w.value!)} of the time (model prediction). Each miss costs time, and often lands on something else.`,
-          ja: `${ctx.age}歳の人が「${w.excerpt}」を狙うと、約${pct(w.value!)}の確率で外れます（モデル予測）。外れるたびに時間がかかり、別のものを押してしまうこともあります。`,
+          ja: `${ctx.age}歳の方が「${w.excerpt}」を狙うと、約${pct(w.value!)}の確率で外れます（モデルによる予測）。外れるたびに時間がかかり、別のものを押してしまうこともあります。`,
         },
         fix: {
-          en: `Make the clickable area at least ${Math.ceil(need)}×${Math.ceil(need)} CSS px (${r1(cssPxToMm(need, ctx.device))} mm on this device) — padding counts, the visual size can stay the same.`,
-          ja: `押せる範囲を少なくとも ${Math.ceil(need)}×${Math.ceil(need)}px（この端末で約${r1(cssPxToMm(need, ctx.device))}mm）にしてください。余白（padding）も含められるので、見た目の大きさは変えなくても構いません。`,
+          en: `Make the clickable area at least ${Math.ceil(need)}×${Math.ceil(need)} CSS px (${r1(cssPxToMm(need, ctx.device))} mm on this device). Padding counts, so the visual size can stay the same.`,
+          ja: `押せる範囲を少なくとも${Math.ceil(need)}×${Math.ceil(need)}px（この端末で約${r1(cssPxToMm(need, ctx.device))}mm）にしてください。余白（padding）を含めた大きさで構わないので、見た目の大きさは変えなくても大丈夫です。`,
         },
       }),
       { standards: (sev) => [...STD.targetMin(sev === "critical" || sev === "serious"), ...STD.targetEnhanced()] },
@@ -164,10 +189,10 @@ export const targetCrowding: Rule = {
   meta: {
     id: "target-crowding",
     domain: "motor",
-    title: { en: "Controls are packed so close that the wrong one gets pressed", ja: "操作対象が近すぎて、隣を押してしまう" },
+    title: { en: "Buttons and links are packed so close that the wrong one gets pressed", ja: "ボタンやリンクが近すぎて、隣を押してしまう" },
     rationale: {
       en: "For each pair of adjacent controls, computes the probability that a tap aimed at one lands on the other. Pressing the wrong control is worse than a miss: it does something unintended.",
-      ja: "隣り合う操作対象の組ごとに、一方を狙ったタップがもう一方に当たる確率を計算します。違うものを押すのは、外れるよりも悪い結果になります（意図しない操作が起きるため）。",
+      ja: "隣り合うボタンやリンクの組ごとに、一方を狙ったタップがもう一方に当たる確率を計算します。違うものを押すのは、外れるよりも悪い結果になります（意図しない操作が起きるため）。",
     },
     citations: ["kobayashi2011", "jin2007"],
     standards: STD.targetMin(false),
@@ -215,21 +240,21 @@ export const targetCrowding: Rule = {
         severity: sev,
         value: worst,
         confidence: 0.75,
-        measurements: [{ name: "Chance of pressing the neighbour", value: worst * 100, threshold: 3, unit: "%", direction: "max" }],
+        measurements: [{ name: { en: "Chance of pressing the neighbour", ja: "隣を押してしまう確率" }, value: worst * 100, threshold: 3, unit: "%", direction: "max" }],
       });
     }
     return grouped(this.meta, inst, (w, n) => ({
       title: {
-        en: n > 1 ? `${n} controls sit so close that neighbours get pressed by mistake` : "Neighbouring controls get pressed by mistake",
-        ja: n > 1 ? `${n}か所で隣の操作対象を押し間違えやすい` : "隣の操作対象を押し間違えやすい",
+        en: n > 1 ? `${n} buttons and links sit so close that neighbours get pressed by mistake` : "Neighbouring buttons or links get pressed by mistake",
+        ja: n > 1 ? `隣のボタン・リンクを押し間違えやすい箇所が${n}か所` : "隣のボタン・リンクを押し間違えやすい",
       },
       description: {
         en: `Aiming at one of "${w.excerpt}" hits the other about ${pct(w.value!)} of the time at age ${ctx.age}.`,
         ja: `「${w.excerpt}」の一方を狙うと、${ctx.age}歳では約${pct(w.value!)}の確率でもう一方を押してしまいます。`,
       },
       fix: {
-        en: "Add space between controls (≥ 8 px; Jin et al. found about 3 mm gaps best for older adults) or make them larger.",
-        ja: "操作対象の間に余白を入れる（8px 以上。Jin らは高齢者には約3mm の間隔が良いと報告）か、対象を大きくしてください。",
+        en: "Add space between buttons and links (at least 8 px; Jin et al. found gaps of about 3 mm best for older adults) or make them larger.",
+        ja: "ボタンやリンクの間に余白を入れる（8px以上。Jinらは、高齢の方には約3mmの間隔が良いと報告しています）か、ボタンやリンクを大きくしてください。",
       },
     }));
   },
@@ -242,8 +267,8 @@ export const gestures: Rule = {
     domain: "motor",
     title: { en: "Actions need dragging, double-clicking or long-pressing", ja: "ドラッグ・ダブルクリック・長押しが必要" },
     rationale: {
-      en: "Older adults make many more errors on drags, double-clicks (the pointer moves between clicks; the interval is too long) and long presses than on single taps. WCAG 2.2 2.5.7 requires a single-pointer alternative to dragging.",
-      ja: "高齢者は、1回のタップに比べてドラッグ、ダブルクリック（クリックの間にポインタが動く・間隔が長すぎる）、長押しで多くの誤りをします。WCAG 2.2 の 2.5.7 は、ドラッグに代わる1回の操作を求めています。",
+      en: "Older adults make many more errors on drags, double-clicks (the pointer moves between clicks; the interval is too long) and long presses than on single taps. WCAG 2.2 success criterion 2.5.7 requires a single-pointer alternative to dragging.",
+      ja: "高齢の方は、1回のタップに比べて、ドラッグ、ダブルクリック（クリックの間にポインタが動いたり、間隔が長すぎたりする）、長押しでは、ミスがずっと多くなります。WCAG 2.2 の達成基準 2.5.7 は、ドラッグせずにシングルポインタ（1本の指やマウスのクリック）だけで操作できる方法を求めています。",
     },
     citations: ["hollinworth", "findlater2013", "kobayashi2011"],
     standards: [...STD.dragging(true), ...STD.pointerGestures(false)],
@@ -261,7 +286,10 @@ export const gestures: Rule = {
         single(this.meta, {
           idSuffix: "drag",
           severity: "serious",
-          title: { en: `${dragStrong.length} control(s) need dragging`, ja: `${dragStrong.length}個の操作でドラッグが必要` },
+          title: {
+            en: dragStrong.length === 1 ? "1 control needs dragging" : `${dragStrong.length} controls need dragging`,
+            ja: `ドラッグが必要な操作が${dragStrong.length}個`,
+          },
           description: {
             en: `"${label(w)}" is operated by dragging. Holding contact while moving is hard with tremor or reduced grip; make sure a tap-only alternative exists.`,
             ja: `「${label(w)}」はドラッグで操作します。震えや握力の低下があると、押したまま動かすのは難しくなります。タップだけでできる代替手段を用意してください。`,
@@ -288,10 +316,13 @@ export const gestures: Rule = {
           idSuffix: "dblclick",
           severity: "moderate",
           standards: STD.pointerGestures(false),
-          title: { en: `${dbl.length} element(s) respond to double-click`, ja: `${dbl.length}個の要素がダブルクリックで動作` },
+          title: {
+            en: dbl.length === 1 ? "1 element responds to double-click" : `${dbl.length} elements respond to double-click`,
+            ja: `ダブルクリックで動く部分が${dbl.length}か所`,
+          },
           description: {
             en: `Older adults' successful double-clicks are slower (≈ ${DOUBLE_CLICK.olderIntervalMs} ms vs ${DOUBLE_CLICK.youngerIntervalMs} ms between clicks) and ${pct(DOUBLE_CLICK.moveErrorShare)} of their double-click errors come from the pointer moving between clicks.`,
-            ja: `高齢者のダブルクリックは間隔が長く（成功時 約${DOUBLE_CLICK.olderIntervalMs}ms、若年者は${DOUBLE_CLICK.youngerIntervalMs}ms）、誤りの${pct(DOUBLE_CLICK.moveErrorShare)}はクリックの間にポインタが動くことで起きます。`,
+            ja: `高齢の方のダブルクリックは間隔が長く（成功時に約${DOUBLE_CLICK.olderIntervalMs}ms、若い人は${DOUBLE_CLICK.youngerIntervalMs}ms）、誤りの${pct(DOUBLE_CLICK.moveErrorShare)}はクリックの間にポインタが動くことで起きます。`,
           },
           fix: { en: "Make the action available with a single click or a visible button.", ja: "1回のクリックか、見えるボタンで同じ操作ができるようにしてください。" },
           selector: w.selector,
@@ -310,10 +341,13 @@ export const gestures: Rule = {
         single(this.meta, {
           idSuffix: "longpress",
           severity: "moderate",
-          title: { en: `${lp.length} element(s) use long-press (context menu)`, ja: `${lp.length}個の要素が長押しで動作` },
+          title: {
+            en: lp.length === 1 ? "1 element uses long-press (context menu)" : `${lp.length} elements use long-press (context menu)`,
+            ja: `長押しで動く部分が${lp.length}か所`,
+          },
           description: {
             en: "Long-press actions are invisible and easy to trigger by accident or not at all; many older users never discover them.",
-            ja: "長押しの操作は見えず、意図せず起動したり、逆に起動できなかったりします。多くの高齢者は存在に気づきません。",
+            ja: "長押しの操作は見えず、意図せず起動したり、逆に起動できなかったりします。多くの高齢の方は、その存在に気づきません。",
           },
           fix: { en: "Offer the same action through a visible button or menu.", ja: "同じ操作を、見えるボタンやメニューからもできるようにしてください。" },
           selector: w.selector,
@@ -336,7 +370,7 @@ export const hoverOnly: Rule = {
     title: { en: "Content appears only on hover", ja: "マウスを乗せたときだけ表示される" },
     rationale: {
       en: "Menus or details revealed only by hovering need steady pointer control (and do not exist on touch screens). Older adults' pointer paths are slower and less direct, so hover menus collapse while they move.",
-      ja: "マウスを乗せたときだけ現れるメニューや情報は、安定したポインタ操作が必要で、タッチ画面では存在しません。高齢者のポインタ移動は遅く回り道になりやすく、移動中にメニューが閉じてしまいます。",
+      ja: "マウスを乗せたときだけ現れるメニューや情報は、安定したポインタ操作が必要で、タッチ画面では存在しません。高齢の方のポインタの動きは遅く、回り道になりやすいため、移動中にメニューが閉じてしまいます。",
     },
     citations: ["leitao2012", "findlater2013"],
     standards: STD.hoverFocus(),
@@ -352,7 +386,10 @@ export const hoverOnly: Rule = {
     return [
       single(this.meta, {
         severity: ctx.device.input === "touch" ? "moderate" : "minor",
-        title: { en: `${rules.length} CSS rule(s) reveal content on hover`, ja: `${rules.length}個の CSS ルールがホバーで内容を表示` },
+        title: {
+          en: rules.length === 1 ? "1 CSS rule reveals content on hover" : `${rules.length} CSS rules reveal content on hover`,
+          ja: `マウスを乗せたときだけ内容を表示する CSS ルールが${rules.length}個`,
+        },
         description: {
           en: `Rules like ${short(sel, 120)} show or hide content on :hover. Check that the same content opens on click/tap and stays open while the pointer travels.`,
           ja: `${short(sel, 120)} などのルールが :hover で内容を表示・非表示にしています。クリックやタップでも開き、ポインタ移動中も閉じないか確認してください。`,
