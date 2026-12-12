@@ -10,7 +10,9 @@ import { join } from "node:path";
 
 const out = "smoke-report";
 const t0 = performance.now();
-const r = spawnSync(process.execPath, ["dist/cli.js", "bench/agebench/cases/clinic/broken.html", "--device", "phone", "--out", out, "--quiet", "--lang", "ja"], { encoding: "utf8" });
+const r = spawnSync(process.execPath, ["dist/cli.js", "bench/agebench/cases/clinic/broken.html", "--device", "phone", "--out", out, "--quiet", "--lang", "ja"], {
+  encoding: "utf8",
+});
 const totalMs = performance.now() - t0;
 process.stdout.write(r.stdout);
 process.stderr.write(r.stderr);

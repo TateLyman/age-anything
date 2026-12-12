@@ -67,10 +67,12 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.5.0",
     "fast-png": "^8.0.0",
     "gifenc": "^1.0.3",
     "mediabunny": "^1.66.7",
-    "playwright-core": "^1.66.0"
+    "playwright-core": "^1.66.0",
+    "zod": "^4.6.7"
   },
   "types": "./dist/index.d.ts"
 }

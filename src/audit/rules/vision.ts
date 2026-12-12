@@ -6,33 +6,15 @@
 
 import { criticalPrintSizeLogMAR, logMARFromXHeightArcmin } from "../../science/cognition.ts";
 import { cssPxToArcmin } from "../../science/devices.ts";
-import { lensRgbMatrix, REFERENCE_AGE } from "../../science/vision.ts";
-import { luminance, srgbToLinear } from "../../sim/image.ts";
-import { interp } from "../../util/stats.ts";
 import { contrastRatio, measureTextContrast, over } from "../color.ts";
 import { grouped, type Instance, pct, type Rule, r1, short, single } from "../context.ts";
+import { assessText } from "../legibility.ts";
 import { STD } from "../standards.ts";
+
+export { michelsonAtEye } from "../legibility.ts";
+
 import { isCjkText } from "../text.ts";
 import type { Severity } from "../types.ts";
-
-const BLACK = { r: 0, g: 0, b: 0, a: 1 };
-const WHITE = { r: 255, g: 255, b: 255, a: 1 };
-
-/** Michelson luminance contrast of two sRGB colours after screen reflections
- * (uniform veil, relative to white) and the ageing lens (white re-adapted). */
-export function michelsonAtEye(fg: { r: number; g: number; b: number }, bg: { r: number; g: number; b: number }, age: number, veil: number): number {
-  const m = lensRgbMatrix(Math.max(REFERENCE_AGE, age)).matrix;
-  const lum = (c: { r: number; g: number; b: number }) => {
-    const v = [srgbToLinear(c.r / 255), srgbToLinear(c.g / 255), srgbToLinear(c.b / 255)].map((x) => (x + veil) / (1 + veil));
-    const r = m[0] * v[0]! + m[1] * v[1]! + m[2] * v[2]!;
-    const g = m[3] * v[0]! + m[4] * v[1]! + m[5] * v[2]!;
-    const b = m[6] * v[0]! + m[7] * v[1]! + m[8] * v[2]!;
-    return luminance(r, g, b);
-  };
-  const f = lum(fg);
-  const k = lum(bg);
-  return Math.abs(f - k) / Math.max(1e-6, f + k);
-}
 
 const inCapture = (y: number, h: number, covered: number) => y + h <= covered;
 
@@ -66,42 +48,14 @@ export const textLegibility: Rule = {
     for (const t of ctx.facts.texts) {
       if (t.rect.w < 4 || t.rect.h < 4 || t.text.length < 2 || !inCapture(t.rect.y, t.rect.h, ctx.coveredHeightCss)) continue;
       // Size problems are reported by the size rules.
-      const xArc = cssPxToArcmin(t.xHeightPx, ctx.device);
-      if (xArc < ref.cpsArcmin) continue;
-      const a = measureTextContrast(ctx.aged, t.rect, ctx.scale);
-      const o = measureTextContrast(ctx.original, t.rect, ctx.scale);
-      if (!a || !o || o.inkCoverage < 0.01 || o.michelson < 0.02) continue;
-      // Contrast at the eye = (colour contrast after screen reflections and
-      // the ageing lens) × (share of contrast that text of this size keeps
-      // through blur, straylight and contrast-sensitivity loss, read off the
-      // black reference text of the same size). Using the reference for the
-      // spatial part avoids pixel-measurement noise on individual elements.
-      // Yardstick: black-on-white text at the critical print size.
-      const keptHere = interp(
-        ref.curve.map((c) => [c.xHeightArcmin, c.aged / c.orig] as const),
-        xArc,
-      );
-      const veil = ctx.vision?.ambientVeilRel ?? 0;
-      let eye: number;
-      let colourContrast: number;
-      if (!t.backgroundUncertain) {
-        colourContrast = michelsonAtEye(over(t.color, t.domBackground), t.domBackground, 0, 0);
-        eye = michelsonAtEye(over(t.color, t.domBackground), t.domBackground, ctx.age, veil) * keptHere;
-      } else {
-        // Image/gradient background: fall back to pixels (less precise).
-        colourContrast = Math.min(
-          1,
-          o.michelson /
-            interp(
-              ref.curve.map((c) => [c.xHeightArcmin, c.orig] as const),
-              xArc,
-            ),
-        );
-        eye = colourContrast * Math.min(1.2, a.michelson / o.michelson);
+      const as = assessText(t, ctx);
+      if (as.sizeDeficit > 0 || as.margin === undefined) continue;
+      // Skip text that is not actually painted (e.g. transparent).
+      if (!as.fromPixels && ctx.original) {
+        const o = measureTextContrast(ctx.original, t.rect, ctx.scale);
+        if (!o || o.inkCoverage < 0.01) continue;
       }
-      const yardstick = michelsonAtEye(BLACK, WHITE, ctx.age, veil) * ref.atCps;
-      const margin = eye / yardstick;
-      const kept = eye / Math.max(1e-6, colourContrast);
+      const { margin, colourContrast = 0, kept = 0 } = as;
       // margin < 1 means fainter at the eye than black text at the critical
       // print size. Reading speed is flat over a wide range of high contrast
       // and only drops as contrast nears threshold, so a small shortfall does
@@ -120,7 +74,7 @@ export const textLegibility: Rule = {
         badness: 1 - margin,
         severity: sev,
         value: margin,
-        confidence: t.backgroundUncertain ? 0.6 : 0.8,
+        confidence: as.fromPixels ? 0.6 : 0.8,
         measurements: [
           { name: "Contrast at the eye vs. black text at critical print size", value: margin * 100, threshold: 75, unit: "%", direction: "min" },
           { name: "Colour contrast (Michelson)", value: colourContrast, threshold: 0, unit: "", direction: "min" },
