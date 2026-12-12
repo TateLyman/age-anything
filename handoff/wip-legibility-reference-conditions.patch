@@ -1,0 +1,159 @@
+diff --git a/src/agent/session.ts b/src/agent/session.ts
+index c5226f3..9b0bc75 100644
+--- a/src/agent/session.ts
++++ b/src/agent/session.ts
+@@ -206,13 +206,15 @@ export class AgentSession {
+   /** What the person perceives of one text block. */
+   private see(t: TextBlock, ctx: RuleContext): SeenText {
+     const a = assessText(t, ctx);
+-    const faint = a.margin !== undefined && a.margin < 0.45;
+-    const dim = a.margin !== undefined && a.margin < 0.75;
++    // The person experiences their actual situation (glasses, distance, light).
++    const m = a.situationalMargin ?? a.margin;
++    const faint = m !== undefined && m < 0.45;
++    const dim = m !== undefined && m < 0.75;
+     if (a.sizeDeficit > 0.3 || faint) {
+       return { text: `[text too ${faint ? "faint" : "small"} to read — about ${t.text.length} characters]`, readability: "unreadable", why: faint ? "too faint" : "too small" };
+     }
+     if (a.sizeDeficit > 0.1 || dim) {
+-      const frac = Math.min(0.5, Math.max(a.sizeDeficit > 0.1 ? (a.sizeDeficit - 0.1) * 2 : 0, dim ? (0.75 - (a.margin ?? 1)) * 1.5 : 0, 0.15));
++      const frac = Math.min(0.5, Math.max(a.sizeDeficit > 0.1 ? (a.sizeDeficit - 0.1) * 2 : 0, dim ? (0.75 - (m ?? 1)) * 1.5 : 0, 0.15));
+       return { text: garble(t.text, frac), readability: "hard", why: a.sizeDeficit > 0.1 ? "small" : "faint" };
+     }
+     return { text: t.text, readability: "clear" };
+diff --git a/src/audit/audit.ts b/src/audit/audit.ts
+index 359bce5..93657b5 100644
+--- a/src/audit/audit.ts
++++ b/src/audit/audit.ts
+@@ -223,19 +223,29 @@ export function auditCapture(capture: Capture, o: AuditOptions, light: LightLeve
+ 
+ /** Simulate the calibration text and read off the yardstick. */
+ export function legibilityReference(cal: Calibration, params: VisionParams, device: DeviceProfile, age: number): LegibilityReference {
+-  const { image } = simulateVision(cal.image, params);
+   const orig = toLinear(cal.image);
+-  const curve: LegibilityReference["curve"] = [];
+-  for (const l of cal.lines) {
+-    const a = measureTextContrast(image, l.rect, device.captureScale);
+-    const o = measureTextContrast(orig, l.rect, device.captureScale);
+-    if (a && o && o.michelson > 0) curve.push({ xHeightArcmin: cssPxToArcmin(l.xHeightPx, device), orig: o.michelson, aged: a.michelson });
+-  }
+-  curve.sort((a, b) => a.xHeightArcmin - b.xHeightArcmin);
++  const measure = (image: LinearImage) => {
++    const curve: LegibilityReference["curve"] = [];
++    for (const l of cal.lines) {
++      const a = measureTextContrast(image, l.rect, device.captureScale);
++      const o = measureTextContrast(orig, l.rect, device.captureScale);
++      if (a && o && o.michelson > 0) curve.push({ xHeightArcmin: cssPxToArcmin(l.xHeightPx, device), orig: o.michelson, aged: a.michelson });
++    }
++    return curve.sort((a, b) => a.xHeightArcmin - b.xHeightArcmin);
++  };
++  // What text of each size keeps under THIS person's conditions (glasses, light).
++  const curve = measure(simulateVision(cal.image, params).image);
++  // The yardstick: black text at the critical print size under the conditions
++  // the MNREAD norms were measured in (in focus with near correction, ordinary
++  // room light). Measuring it under the current conditions instead would let
++  // blur or glare that affects everything cancel out (research/reviews/skeptical-hn.md #1).
++  const refParams: VisionParams = { ...params, correction: "progressive", ambientLux: AMBIENT.office.lux };
++  const ref = simulateVision(cal.image, refParams);
++  const refCurve = measure(ref.image);
+   const cpsArcmin = xHeightArcminFromLogMAR(criticalPrintSizeLogMAR(age));
+   const atCps = interp(
+-    curve.map((c) => [c.xHeightArcmin, c.aged / c.orig] as const),
++    refCurve.map((c) => [c.xHeightArcmin, c.aged / c.orig] as const),
+     cpsArcmin,
+   );
+-  return { curve, atCps, cpsArcmin };
++  return { curve, refCurve, atCps, cpsArcmin, refVeil: ref.summary.ambientVeilRel };
+ }
+diff --git a/src/audit/context.ts b/src/audit/context.ts
+index 302daff..2e0ea5e 100644
+--- a/src/audit/context.ts
++++ b/src/audit/context.ts
+@@ -30,6 +30,11 @@ export interface LegibilityReference {
+    * size (aged / orig): the yardstick. */
+   atCps: number;
+   cpsArcmin: number;
++  /** The same curve under the reference conditions (in focus with near
++   * correction, office light): the conditions the reading norms were measured in. */
++  refCurve?: { xHeightArcmin: number; orig: number; aged: number }[];
++  /** Screen-reflection veil under the reference conditions (office light). */
++  refVeil?: number;
+ }
+ 
+ export interface Rule {
+diff --git a/src/audit/legibility.ts b/src/audit/legibility.ts
+index 97d6bbd..dfc953c 100644
+--- a/src/audit/legibility.ts
++++ b/src/audit/legibility.ts
+@@ -46,6 +46,8 @@ export interface TextAssessment {
+   /** Undefined when there is no yardstick or no measurable ink. */
+   margin?: number;
+   colourContrast?: number;
++  /** Like margin, but under this person's actual glasses, distance and light. */
++  situationalMargin?: number;
+   /** Share of the colour contrast that reaches the eye. */
+   kept?: number;
+   /** Was the contrast read from pixels (image background) rather than colours? */
+@@ -59,8 +61,7 @@ export function assessText(t: TextBlock, ctx: RuleContext): TextAssessment {
+   const out: TextAssessment = { xHeightArcmin: xArc, logMAR, cpsLogMAR: cps, sizeDeficit: cps - logMAR };
+   const ref = ctx.legibility;
+   if (!ref || !(ref.atCps > 0) || ref.curve.length < 2) return out;
+-  const pts = ref.curve;
+-  const curve = (pick: (c: (typeof pts)[number]) => number) =>
++  const at = (pts: { xHeightArcmin: number; orig: number; aged: number }[], pick: (c: { orig: number; aged: number }) => number) =>
+     interp(
+       pts.map((c) => [c.xHeightArcmin, pick(c)] as const),
+       xArc,
+@@ -70,27 +71,43 @@ export function assessText(t: TextBlock, ctx: RuleContext): TextAssessment {
+   // blur, straylight and contrast-sensitivity loss, read off the black
+   // reference text of the same size). Using the reference for the spatial
+   // part avoids pixel-measurement noise on individual elements.
+-  const keptHere = curve((c) => c.aged / c.orig);
+-  const veil = ctx.vision?.ambientVeilRel ?? 0;
+-  let eye: number;
++  //
++  // Two versions: under the reference conditions (in focus, office light),
++  // which says whether the DESIGN is faint; and under this person's actual
++  // conditions (their glasses, distance, light), which says what they
++  // EXPERIENCE. Blur or glare that hits all text is a situation, not a
++  // design flaw, and is reported separately (rule text-situation).
++  const refPts = ref.refCurve ?? ref.curve;
++  const keptCur = at(ref.curve, (c) => c.aged / c.orig);
++  const keptRef = at(refPts, (c) => c.aged / c.orig);
++  const veilCur = ctx.vision?.ambientVeilRel ?? 0;
++  const veilRef = ref.refVeil ?? veilCur;
++  let eyeCur: number;
++  let eyeRef: number;
+   let colourContrast: number;
+   if (!t.backgroundUncertain) {
+     const fg = over(t.color, t.domBackground);
+     colourContrast = michelsonAtEye(fg, t.domBackground, 0, 0);
+-    eye = michelsonAtEye(fg, t.domBackground, ctx.age, veil) * keptHere;
++    eyeCur = michelsonAtEye(fg, t.domBackground, ctx.age, veilCur) * keptCur;
++    eyeRef = michelsonAtEye(fg, t.domBackground, ctx.age, veilRef) * keptRef;
+   } else {
+     // Image/gradient background: fall back to pixels (less precise).
+     if (!ctx.original || !ctx.aged || t.rect.y + t.rect.h > ctx.coveredHeightCss) return out;
+     const a = measureTextContrast(ctx.aged, t.rect, ctx.scale);
+     const o = measureTextContrast(ctx.original, t.rect, ctx.scale);
+     if (!a || !o || o.inkCoverage < 0.01 || o.michelson < 0.02) return out;
+-    colourContrast = Math.min(1, o.michelson / curve((c) => c.orig));
+-    eye = colourContrast * Math.min(1.2, a.michelson / o.michelson);
++    colourContrast = Math.min(1, o.michelson / at(ref.curve, (c) => c.orig));
++    eyeCur = colourContrast * Math.min(1.2, a.michelson / o.michelson);
++    // Same text under reference conditions: scale by how black text of this size changes.
++    const blackCur = michelsonAtEye(BLACK, WHITE, ctx.age, veilCur) * keptCur;
++    const blackRef = michelsonAtEye(BLACK, WHITE, ctx.age, veilRef) * keptRef;
++    eyeRef = eyeCur * (blackRef / Math.max(1e-6, blackCur));
+     out.fromPixels = true;
+   }
+-  const yardstick = michelsonAtEye(BLACK, WHITE, ctx.age, veil) * ref.atCps;
+-  out.margin = eye / yardstick;
++  const yardstick = michelsonAtEye(BLACK, WHITE, ctx.age, veilRef) * ref.atCps;
++  out.margin = eyeRef / yardstick;
++  out.situationalMargin = eyeCur / yardstick;
+   out.colourContrast = colourContrast;
+-  out.kept = eye / Math.max(1e-6, colourContrast);
++  out.kept = eyeCur / Math.max(1e-6, colourContrast);
+   return out;
+ }
