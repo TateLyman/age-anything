@@ -163,7 +163,7 @@ export function createServer(): McpServer {
           throw new Error(`Could not read ${p} as an age-anything report (${(e as NodeJS.ErrnoException).code ?? "not valid JSON"}).`);
         }
         const r = Array.isArray(j) ? j[0] : j;
-        if (!r || r.tool?.name !== "age-anything") throw new Error(`${p} is not an age-anything report.`);
+        if (r?.tool?.name !== "age-anything") throw new Error(`${p} is not an age-anything report.`);
         return r;
       };
       const c = compareResults(await load(before), await load(after));

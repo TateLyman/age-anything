@@ -1,10 +1,17 @@
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { absolutiseFontFaces } from "../../src/capture/calibration.ts";
 import { allowRequest, checkTarget, isBlockedHost } from "../../src/capture/urlpolicy.ts";
 import { DeadlineError, withDeadline } from "../../src/util/deadline.ts";
 
 describe("URL policy (research/reviews/security.md #1)", () => {
-  const strict = { allowFile: "/work/project" };
+  // Build the folder and its file URLs with Node's own path functions, so the same test means the
+  // same thing on Windows (D:\work\project, file:///D:/work/project) and on macOS/Linux.
+  const root = resolve("/work/project");
+  const strict = { allowFile: root };
+  const rootUrl = pathToFileURL(root).href;
+  const outside = pathToFileURL(resolve("/etc/passwd")).href;
   it("allows http(s) and loopback dev servers", () => {
     expect(checkTarget("https://example.com/", strict).ok).toBe(true);
     expect(checkTarget("http://localhost:5173/", strict).ok).toBe(true);
@@ -20,10 +27,10 @@ describe("URL policy (research/reviews/security.md #1)", () => {
     expect(isBlockedHost("example.com")).toBe(false);
   });
   it("confines file: URLs to the allowed folder", () => {
-    expect(checkTarget("file:///work/project/page.html", strict).ok).toBe(true);
-    expect(checkTarget("file:///work/project/../secret/.env", strict).ok).toBe(false);
-    expect(checkTarget("file:///etc/passwd", strict).ok).toBe(false);
-    expect(checkTarget("file:///etc/passwd", { allowFile: false }).ok).toBe(false);
+    expect(checkTarget(`${rootUrl}/page.html`, strict).ok).toBe(true);
+    expect(checkTarget(`${rootUrl}/../secret/.env`, strict).ok).toBe(false);
+    expect(checkTarget(outside, strict).ok).toBe(false);
+    expect(checkTarget(outside, { allowFile: false }).ok).toBe(false);
   });
   it("blocks sub-requests to metadata hosts and odd schemes, allows data: images", () => {
     expect(allowRequest("http://169.254.169.254/x", strict)).toBe(false);
