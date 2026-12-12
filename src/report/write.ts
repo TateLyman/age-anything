@@ -135,7 +135,36 @@ export async function writeReport(run: AuditRun, o: WriteOptions): Promise<Writt
   await writeFile(html, renderHtml(results, { lang: o.lang }));
   await writeFile(json, `${JSON.stringify(results.length === 1 ? main : results, null, 2)}\n`);
   await writeFile(sarif, `${JSON.stringify(toSarif(results, RULE_METAS), null, 2)}\n`);
+  await writeFile(join(o.outDir, "summary.md"), summaryMarkdown(results));
   await writeFile(join(o.outDir, "badge.svg"), badgeSvg(main.score.overall, String(main.profile.age)));
   await writeFile(join(o.outDir, "badge.json"), `${JSON.stringify(shieldsEndpoint(main.score.overall, String(main.profile.age)))}\n`);
   return { outDir: o.outDir, html, json, sarif, results, mediaError };
+}
+
+/** Short Markdown summary (for PR comments and CI logs). */
+export function summaryMarkdown(results: AuditResultJson[]): string {
+  const lines: string[] = [];
+  for (const r of results) {
+    const sev = { critical: "▲ critical", serious: "◆ serious", moderate: "● moderate", minor: "○ minor" } as const;
+    lines.push(
+      `### age-anything · ${r.profile.label.en} · ${r.device.label.en}: **${Math.round(r.score.overall)}/100**`,
+      "",
+      `Seeing ${Math.round(r.score.byDomain.vision)} · Pointing ${Math.round(r.score.byDomain.motor)} · Understanding ${Math.round(r.score.byDomain.cognition)} · Hearing ${Math.round(r.score.byDomain.hearing)}`,
+      "",
+    );
+    if (r.findings.length === 0) lines.push("No problems found for this profile.", "");
+    else {
+      lines.push("| | Finding | Fix |", "|---|---|---|");
+      for (const f of r.findings.slice(0, 10))
+        lines.push(
+          `| ${sev[f.severity]} | ${f.title.en.replace(/\|/g, "\\|")}${f.excerpt ? ` — “${f.excerpt.slice(0, 40).replace(/\|/g, "\\|")}”` : ""} | ${f.fix.en.replace(/\|/g, "\\|")} |`,
+        );
+      if (r.findings.length > 10) lines.push("", `…and ${r.findings.length - 10} more in the full report.`);
+      lines.push("");
+    }
+  }
+  lines.push(
+    "<sub>Simulated with [age-anything](https://github.com/TateLyman/age-anything): a design and research tool, not a medical device. Real people vary; test with older adults too.</sub>",
+  );
+  return `${lines.join("\n")}\n`;
 }

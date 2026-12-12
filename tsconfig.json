@@ -5,6 +5,7 @@
     "moduleResolution": "nodenext",
     "lib": ["es2023", "dom", "dom.iterable"],
     "strict": true,
+    "erasableSyntaxOnly": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": false,
     "verbatimModuleSyntax": true,

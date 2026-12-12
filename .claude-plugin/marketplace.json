@@ -1,0 +1,11 @@
+{
+  "name": "age-anything",
+  "owner": { "name": "Tate Lyman", "url": "https://github.com/TateLyman" },
+  "plugins": [
+    {
+      "name": "age-anything",
+      "source": "./",
+      "description": "Experience any app as an 80-year-old. Then fix it."
+    }
+  ]
+}

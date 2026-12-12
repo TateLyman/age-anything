@@ -1,0 +1,25 @@
+# Example: test every pull request as an 80-year-old on a phone.
+# Copy to .github/workflows/age-anything.yml and adjust the start command.
+name: age-anything
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write      # PR comment
+  security-events: write    # only if sarif: true
+jobs:
+  age:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && npm run build
+      - run: npx -y serve -l 3000 dist &    # or: npm run preview &
+      - run: npx -y wait-on http://localhost:3000
+      - uses: TateLyman/age-anything@v0   # PLACEHOLDER tag: exists after the first release
+        with:
+          url: http://localhost:3000
+          age: "80"
+          device: phone
+          fail-under: "70"
+          sarif: "true"

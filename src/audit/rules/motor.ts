@@ -108,7 +108,9 @@ export const targetMiss: Rule = {
   run(ctx) {
     if (ctx.device.input === "mouse") return mouseTargets(this.meta, ctx);
     const { sigmaPx, lapse } = pointerModel(ctx.age, ctx.device);
-    const need = minSizeForMissRate(0.05, sigmaPx, lapse);
+    // Size at which aiming scatter alone causes ≤ 5 % misses. Lapses (slips
+    // that miss whatever the size) are excluded: no size fixes them.
+    const need = minSizeForMissRate(0.05, sigmaPx, 0);
     const inst: Instance[] = [];
     for (const t of ctx.facts.targets) {
       if (!CLICKABLE(t) || t.inline) continue;

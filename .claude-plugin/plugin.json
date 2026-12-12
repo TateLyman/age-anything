@@ -1,0 +1,14 @@
+{
+  "name": "age-anything",
+  "displayName": "age-anything",
+  "version": "0.1.0",
+  "description": "Experience any app as an 80-year-old. Then fix it. Science-based older-adult simulation, findings and an agent that tests as the person.",
+  "author": { "name": "Tate Lyman", "url": "https://github.com/TateLyman" },
+  "homepage": "https://github.com/TateLyman/age-anything",
+  "repository": "https://github.com/TateLyman/age-anything",
+  "license": "Apache-2.0",
+  "keywords": ["accessibility", "older-adults", "aging", "wcag", "jis-x-8341-3", "usability"],
+  "mcpServers": {
+    "age-anything": { "command": "npx", "args": ["-y", "age-anything", "mcp"] }
+  }
+}

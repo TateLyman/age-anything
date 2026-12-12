@@ -28,6 +28,7 @@ const HELP = `age-anything ${VERSION} — experience any app as an 80-year-old. 
 
 Usage
   age-anything <url | localhost:port | file.html | screenshot.png> [options]
+  age-anything compare <before.json> <after.json>   what a fix changed (Markdown)
   age-anything rules            list every rule
   age-anything mcp              start the MCP server (agent mode)
 
@@ -144,6 +145,19 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
   if (cmd === "rules") {
     for (const r of ALL_RULES) console.log(`${r.meta.id.padEnd(32)} ${r.meta.domain.padEnd(10)} ${r.meta.title.en}`);
+    return 0;
+  }
+  if (cmd === "compare") {
+    const [, before, after] = positionals;
+    if (!before || !after) throw new Error("Usage: age-anything compare <before/report.json> <after/report.json>");
+    const { readFile } = await import("node:fs/promises");
+    const { compareResults, comparisonMarkdown } = await import("./report/compare.ts");
+    const load = async (p: string) => {
+      const j = JSON.parse(await readFile(resolve(p), "utf8"));
+      return Array.isArray(j) ? j[0] : j;
+    };
+    const c = compareResults(await load(before), await load(after));
+    console.log(values.json ? JSON.stringify(c, null, 2) : comparisonMarkdown(c));
     return 0;
   }
   if (cmd === "mcp") {
