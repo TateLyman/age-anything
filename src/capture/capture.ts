@@ -56,10 +56,8 @@ export async function newContext(browser: Browser, device: DeviceProfile, opts: 
     hasTouch: device.kind === "phone" || device.kind === "tablet",
     userAgent: `${
       device.kind === "phone"
-        ? ua
-            .replace(/\(([^)]*)\)/, "(Linux; Android 15; Pixel 9)")
-            .replace("Chrome/", "Mobile Chrome/")
-            .replace("Mobile Chrome/", "Chrome/") + " Mobile"
+        ? // Same layout as Chrome on Android, so sites serve their phone layout.
+          ua.replace(/\(([^)]*)\)/, "(Linux; Android 15; Pixel 9)").replace(/ Safari\//, " Mobile Safari/")
         : ua
     } ${USER_AGENT_SUFFIX}`,
     colorScheme: opts.colorScheme ?? "light",
