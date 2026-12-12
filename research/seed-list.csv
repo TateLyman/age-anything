@@ -1,0 +1,53 @@
+category,country,org,url,http_status,robots_verdict,notes
+US government,US,Social Security Administration,https://www.ssa.gov/,403,"robots.txt blocked (HTTP 403, likely bot protection) -> UNVERIFIED; get permission",Akamai CDN returned 403 to an identified non-browser client (page and robots.txt). Needs owner-approved access method; do not spoof UA.
+US government,US,Medicare (CMS),https://www.medicare.gov/,200,allowed for generic UA (*) on this path,
+US government,US,USA.gov (GSA),https://www.usa.gov/,200,allowed for generic UA (*) on this path; Crawl-delay 10s,robots.txt sets Crawl-delay: 10 for *. Respect it.
+US government,US,Internal Revenue Service,https://www.irs.gov/,200,allowed for generic UA (*) on this path,
+US government,US,Department of Veterans Affairs,https://www.va.gov/,200,allowed for generic UA (*) on this path,
+US government,US,Administration for Community Living,https://acl.gov/,200,allowed for generic UA (*) on this path,
+US government,US,Eldercare Locator (ACL),https://eldercare.acl.gov/,200 (-> https://eldercare.acl.gov/home),no robots.txt (HTTP 404) -> allowed per RFC 9309,Redirects to /home.
+JP government,JP,デジタル庁 Digital Agency,https://www.digital.go.jp/,200,allowed for generic UA (*) on this path; Crawl-delay 1s,robots.txt sets Crawl-delay: 1.
+JP government,JP,厚生労働省 MHLW,https://www.mhlw.go.jp/,200 (-> https://www.mhlw.go.jp/index.html),allowed for generic UA (*) on this path,
+JP government,JP,日本年金機構 Japan Pension Service,https://www.nenkin.go.jp/,200,allowed for generic UA (*) on this path; 1 named UA groups (e.g. ndl-japan),
+JP government,JP,マイナポータル (デジタル庁),https://myna.go.jp/,302 -> queue page waitingroom.myna.go.jp (200),"DISALLOWED: waiting-room robots.txt has ""Disallow: /"" for *; myna.go.jp/robots.txt returned 403","Redirects to a queue (waitingroom.myna.go.jp). Waiting-room robots.txt: ""User-agent: * / Disallow: /""; myna.go.jp/robots.txt returned 403. Exclude from automated runs unless the Digital Agency gives permission."
+JP government,JP,総務省 MIC,https://www.soumu.go.jp/,200,allowed for generic UA (*) on this path; 1 named UA groups (e.g. ia_archiver),
+JP government,JP,政府広報オンライン,https://www.gov-online.go.jp/,200,allowed for generic UA (*) on this path,
+JP government,JP,仙台市 City of Sendai,https://www.city.sendai.jp/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+JP government,JP,宮城県 Miyagi Prefecture,https://www.pref.miyagi.jp/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Health,US,Mayo Clinic,https://www.mayoclinic.org/,403,"robots.txt blocked (HTTP 403, likely bot protection) -> UNVERIFIED; get permission",403 to non-browser client (likely bot protection; not diagnosed further). Commercial publisher: review Terms of Use before any automated access (UNVERIFIED).
+Health,US,MedlinePlus (NLM),https://medlineplus.gov/,200,allowed for generic UA (*) on this path,
+Health,US,National Institute on Aging,https://www.nia.nih.gov/,200,allowed for generic UA (*) on this path,
+Health,US,CDC,https://www.cdc.gov/,200 (-> https://www.cdc.gov/index.html),"allowed for generic UA (*) on this path; 3 named UA groups (e.g. EmailSiphon, MindSpider, Roverbot)",
+Health,JP,国立長寿医療研究センター NCGG,https://www.ncgg.go.jp/,200,allowed for generic UA (*) on this path,
+Health,JP,健康長寿ネット (長寿科学振興財団),https://www.tyojyu.or.jp/,200,allowed for generic UA (*) on this path,
+Health,JP,"健康づくりサポートネット (厚労省, 旧e-ヘルスネット)",https://kennet.mhlw.go.jp/,200 (-> http://kennet.mhlw.go.jp/home),robots.txt returned HTML (soft-404) -> no rules; treat as allowed (RFC 9309) but confirm,"Old host www.e-healthnet.mhlw.go.jp gave a 502 at the proxy. The successor kennet.mhlw.go.jp redirects HTTPS to http://kennet.mhlw.go.jp/home (a downgrade, worth noting as a finding). robots.txt is an HTML soft-404."
+Banking,US,JPMorgan Chase,https://www.chase.com/,200,allowed for generic UA (*) on this path,Public landing page only. Bank ToS commonly restrict automated access: review (UNVERIFIED).
+Banking,US,Bank of America,https://www.bankofamerica.com/,200,"robots.txt blocked (HTTP 403, likely bot protection) -> UNVERIFIED; get permission",Home page 200; robots.txt 403 (bot protection). Public landing page only. Bank ToS commonly restrict automated access: review (UNVERIFIED).
+Banking,US,Wells Fargo,https://www.wellsfargo.com/,200,allowed for generic UA (*) on this path,Public landing page only. Bank ToS commonly restrict automated access: review (UNVERIFIED).
+Banking,JP,三菱UFJ銀行 MUFG Bank,https://www.bk.mufg.jp/,200,"allowed for generic UA (*) on this path; 2 named UA groups (e.g. OAI-AdsBot, OAI-SearchBot)",robots.txt has named groups for OpenAI bots; * group is allowed. Public landing page only; review 利用規約 (UNVERIFIED).
+Banking,JP,三菱UFJフィナンシャル・グループ,https://www.mufg.jp/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,Holding-company site (not retail banking); prefer bk.mufg.jp for retail.
+Banking,JP,三井住友銀行 SMBC,https://www.smbc.co.jp/,200,allowed for generic UA (*) on this path,Public landing page only; review 利用規約 (UNVERIFIED).
+Banking,JP,ゆうちょ銀行 Japan Post Bank,https://www.jp-bank.japanpost.jp/,200,allowed for generic UA (*) on this path,Public landing page only; review 利用規約 (UNVERIFIED).
+Banking,JP,みずほ銀行 Mizuho Bank,https://www.mizuhobank.co.jp/,403,"robots.txt blocked (HTTP 403, likely bot protection) -> UNVERIFIED; get permission",403 to non-browser client (likely bot protection; not diagnosed further). Public landing page only; review 利用規約 (UNVERIFIED).
+Banking,JP,七十七銀行 77 Bank (Sendai),https://www.77bank.co.jp/,200,allowed for generic UA (*) on this path,Regional bank for Sendai/Miyagi. Public landing page only; review 利用規約 (UNVERIFIED).
+Transit,US,MTA (New York),https://www.mta.info/,200,allowed for generic UA (*) on this path,
+Transit,US,WMATA (Washington DC),https://www.wmata.com/,200,allowed for generic UA (*) on this path; 1 named UA groups (e.g. googlebot),
+Transit,US,Milwaukee County Transit System,https://www.ridemcts.com/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Transit,JP,JR東日本 JR East,https://www.jreast.co.jp/,403,"robots.txt blocked (HTTP 403, likely bot protection) -> UNVERIFIED; get permission",403 to non-browser client (likely bot protection; not diagnosed further). Review site policy (UNVERIFIED).
+Transit,JP,仙台市交通局 Sendai City Transportation Bureau,https://www.kotsu.city.sendai.jp/,200,allowed for generic UA (*) on this path,
+Transit,JP,東京メトロ Tokyo Metro,https://www.tokyometro.jp/,403,"robots.txt blocked (HTTP 403, likely bot protection) -> UNVERIFIED; get permission",403 to non-browser client (likely bot protection; not diagnosed further). Review site policy (UNVERIFIED).
+Disaster,US,Ready.gov (FEMA),https://www.ready.gov/,403,"robots.txt blocked (HTTP 403, likely bot protection) -> UNVERIFIED; get permission",Akamai 403 to non-browser client (page and robots.txt).
+Disaster,US,FEMA,https://www.fema.gov/,403,"robots.txt blocked (HTTP 403, likely bot protection) -> UNVERIFIED; get permission",Akamai 403 to non-browser client (page and robots.txt).
+Disaster,US,National Weather Service,https://www.weather.gov/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Disaster,JP,気象庁 JMA,https://www.jma.go.jp/,200 (-> https://www.jma.go.jp/jma/index.html),no robots.txt (HTTP 404) -> allowed per RFC 9309,Redirects to /jma/index.html. Warning pages under /bosai/ are JS-rendered.
+Disaster,JP,内閣府 防災情報のページ,https://www.bousai.go.jp/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Disaster,JP,内閣府 避難情報に関するガイドライン,https://www.bousai.go.jp/oukyu/hinanjouhou/r3_hinanjouhou_guideline/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Disaster,JP,ハザードマップポータル (国土地理院),https://disaportal.gsi.go.jp/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Disaster,JP,仙台市 防災・災害対策,https://www.city.sendai.jp/kurashi/anzen/saigaitaisaku/index.html,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Disaster,JP,仙台市 災害に備えて(情報入手),https://www.city.sendai.jp/kurashi/anzen/saigaitaisaku/sonaete/haishin/index.html,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Disaster,JP,宮城県 防災推進課,https://www.pref.miyagi.jp/soshiki/bousai/index.html,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Disaster,JP,宮城県 防災リンク集,https://www.pref.miyagi.jp/soshiki/bousai/bousai_link.html,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Disaster,JP,国土交通省 川の防災情報,https://www.river.go.jp/,200,robots.txt returned HTML (soft-404) -> no rules; treat as allowed (RFC 9309) but confirm,robots.txt is an HTML soft-404. JS-heavy realtime app.
+Disaster,JP,消防庁 FDMA,https://www.fdma.go.jp/,200,no robots.txt (HTTP 404) -> allowed per RFC 9309,
+Postal/utility,JP,日本郵便 Japan Post,https://www.post.japanpost.jp/,200,allowed for generic UA (*) on this path,
+Postal/utility,US,USPS,https://www.usps.com/,200,allowed for generic UA (*) on this path,

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.age-anything/
+age-report/
+coverage/
+*.log
+.DS_Store
+/tmp/
+web/dist/
+docs/dist/
+docs/.astro/
+scripts/scratch/
