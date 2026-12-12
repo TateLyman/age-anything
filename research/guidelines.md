@@ -574,3 +574,8 @@ Recommended policy for the index:
 
 **Secondary**
 - Adrian Roselli on WCAG 3 contrast: https://adrianroselli.com/2026/04/wcag3-contrast-as-of-april-2026.html
+
+## Population statistics used in the README (fetched 2026-12-12)
+
+- WHO fact sheet "Ageing and health" (page dated 1 October 2025): "By 2030, 1 in 6 people in the world will be aged 60 years or over." https://www.who.int/news-room/fact-sheets/detail/ageing-and-health **VERIFIED.**
+- Statistics Bureau of Japan, 統計トピックス No.142 「統計からみた我が国の高齢者」 (2024): 65歳以上人口 3625万人, 総人口に占める割合 29.3%, 過去最高. https://www.stat.go.jp/data/topics/topi1420.html **VERIFIED (figure)**. The fetch was partly garbled, so the exact sentence was not quoted, and a newer edition may exist; re-check before launch.

@@ -103,3 +103,15 @@ describe("rules", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+describe("publicUrl (privacy: shared reports never show home folders)", () => {
+  it("keeps web URLs, shortens local files", async () => {
+    const { publicUrl } = await import("../../src/audit/audit.ts");
+    const { pathToFileURL } = await import("node:url");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    expect(publicUrl("https://example.com/a")).toBe("https://example.com/a");
+    expect(publicUrl(pathToFileURL(join(process.cwd(), "bench", "x.html")).href)).toBe("bench/x.html");
+    expect(publicUrl(pathToFileURL(join(tmpdir(), "secret-user", "page.html")).href)).toBe("page.html");
+  });
+});

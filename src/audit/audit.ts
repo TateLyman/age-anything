@@ -7,6 +7,8 @@
  * Nothing here touches the network except the page load itself, and nothing
  * is written to disk (see report/write.ts for that).
  */
+import { basename, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Browser } from "playwright-core";
 import type { Calibration } from "../capture/calibration.ts";
 import { type Capture, capturePage, newContext } from "../capture/capture.ts";
@@ -61,6 +63,23 @@ export interface AuditRun {
 }
 
 /** Visual angle of the screen diagonal, degrees (the pupil's adapting field). */
+/**
+ * The URL as it appears in reports people share. Local files are shown
+ * relative to the current folder (or by file name alone), so a shared report
+ * never reveals the user's home folder or account name.
+ */
+export function publicUrl(url: string): string {
+  if (!url.startsWith("file:")) return url;
+  try {
+    const path = fileURLToPath(url);
+    const rel = relative(process.cwd(), path);
+    const inside = rel && !rel.startsWith("..") && !/^[a-zA-Z]:/.test(rel) && !rel.startsWith(sep);
+    return inside ? rel.split(sep).join("/") : basename(path);
+  } catch {
+    return "local file";
+  }
+}
+
 export function screenDiameterDeg(d: DeviceProfile): number {
   const mm = Math.hypot(d.viewportCss.width, d.viewportCss.height) * d.mmPerCssPx;
   return (2 * Math.atan(mm / (2 * d.viewingDistanceCm * 10)) * 180) / Math.PI;
@@ -163,7 +182,7 @@ export function auditCapture(capture: Capture, o: AuditOptions, light: LightLeve
     const result: AuditResult = {
       schemaVersion: 1,
       tool: { name: "age-anything", version: VERSION },
-      url: capture.facts.finalUrl || capture.facts.url,
+      url: publicUrl(capture.facts.finalUrl || capture.facts.url),
       title: capture.facts.title,
       lang: capture.facts.lang,
       generatedAt: new Date().toISOString(),

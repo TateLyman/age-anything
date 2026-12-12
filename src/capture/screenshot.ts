@@ -17,7 +17,7 @@ export async function captureFromPng(path: string, device: DeviceProfile, scale?
   // Guess the screenshot's scale (device px per CSS px) from its width.
   const s = scale ?? Math.max(1, Math.round(img.width / device.viewportCss.width));
   const facts: PageFacts = {
-    url: `file://${basename(path)}`,
+    url: basename(path),
     finalUrl: `file://${basename(path)}`,
     title: basename(path),
     lang: "",
