@@ -146,6 +146,26 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
 
   const langOf = (el: Element) => (el.closest("[lang]")?.getAttribute("lang") ?? document.documentElement.lang ?? "").toLowerCase();
 
+  // x-height of each rendered font, measured with canvas text metrics. Font
+  // size alone is misleading: at the same CSS size, Verdana's x-height is
+  // ~0.55 em and Garamond's ~0.40 em, and legibility follows x-height.
+  const xhCanvas = document.createElement("canvas").getContext("2d");
+  const xhCache = new Map<string, number>();
+  const xHeightOf = (cs: CSSStyleDeclaration, sizePx: number) => {
+    const key = `${cs.fontStyle} ${cs.fontWeight} ${sizePx}px ${cs.fontFamily}`;
+    let v = xhCache.get(key);
+    if (v === undefined) {
+      v = sizePx * 0.5;
+      if (xhCanvas) {
+        xhCanvas.font = key;
+        const m = xhCanvas.measureText("x");
+        if (m.actualBoundingBoxAscent > 0) v = m.actualBoundingBoxAscent;
+      }
+      xhCache.set(key, v);
+    }
+    return v;
+  };
+
   // ---------- Text blocks ----------
   const texts: PageFacts["texts"] = [];
   const byParent = new Map<Element, Text[]>();
@@ -206,6 +226,7 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
       rect: { x: x0 + sx, y: y0 + sy, w: x1 - x0, h: y1 - y0 },
       text: text.slice(0, 400),
       fontSizePx,
+      xHeightPx: xHeightOf(cs, fontSizePx),
       fontWeight: Number(cs.fontWeight) || 400,
       fontFamily: cs.fontFamily,
       fontStyle: cs.fontStyle,
@@ -239,6 +260,7 @@ export function extractFacts(args: { maxTexts: number; maxTargets: number; obser
       rect: toRect(r),
       text: el.placeholder.slice(0, 200),
       fontSizePx,
+      xHeightPx: xHeightOf(cs, fontSizePx),
       fontWeight: Number(cs.fontWeight) || 400,
       fontFamily: cs.fontFamily,
       fontStyle: cs.fontStyle,

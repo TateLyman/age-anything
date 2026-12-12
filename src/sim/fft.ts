@@ -110,6 +110,9 @@ export function convolveRadial(
   height: number,
   kernelAt: (rPixels: number) => number,
   kernelRadius: number,
+  /** "clamp": repeat edge pixels outward; "zero": nothing beyond the edge
+   * (e.g. a dark room around a screen). */
+  pad: "clamp" | "zero" = "clamp",
 ): { data: Float32Array; kernelSum: number } {
   const R = Math.ceil(kernelRadius);
   const pw = width + 2 * R;
@@ -119,10 +122,12 @@ export function convolveRadial(
   const are = new Float64Array(W * H);
   const aim = new Float64Array(W * H);
   for (let y = 0; y < ph; y++) {
+    if (pad === "zero" && (y < R || y >= R + height)) continue;
     let sy = y - R;
     if (sy < 0) sy = 0;
     else if (sy >= height) sy = height - 1;
     for (let x = 0; x < pw; x++) {
+      if (pad === "zero" && (x < R || x >= R + width)) continue;
       let sx = x - R;
       if (sx < 0) sx = 0;
       else if (sx >= width) sx = width - 1;
@@ -160,4 +165,51 @@ export function convolveRadial(
     }
   }
   return { data: out, kernelSum };
+}
+
+/**
+ * Reusable zero-padded radial convolver: the kernel's FFT is computed once
+ * and applied to many planes of the same size (the three colour channels and
+ * the normalisation plane in the straylight stage).
+ */
+export function makeRadialConvolver(
+  width: number,
+  height: number,
+  kernelAt: (rPixels: number) => number,
+  kernelRadius: number,
+): (src: Float32Array) => Float32Array {
+  const R = Math.ceil(kernelRadius);
+  // Zero padding: a linear convolution of an image (size N) with a kernel of
+  // half-width R needs an FFT of at least N + R samples per axis to avoid
+  // wrap-around contaminating the visible area.
+  const W = nextPow2(width + R + 1);
+  const H = nextPow2(height + R + 1);
+  const kre = new Float64Array(W * H);
+  const kim = new Float64Array(W * H);
+  for (let dy = -R; dy <= R; dy++) {
+    for (let dx = -R; dx <= R; dx++) {
+      const r = Math.hypot(dx, dy);
+      if (r > kernelRadius) continue;
+      const v = kernelAt(r);
+      if (v === 0) continue;
+      kre[((dy + H) % H) * W + ((dx + W) % W)] = v;
+    }
+  }
+  fft2d(kre, kim, W, H);
+  return (src: Float32Array) => {
+    const are = new Float64Array(W * H);
+    const aim = new Float64Array(W * H);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) are[y * W + x] = src[y * width + x]!;
+    fft2d(are, aim, W, H);
+    for (let i = 0; i < W * H; i++) {
+      const r = are[i]! * kre[i]! - aim[i]! * kim[i]!;
+      aim[i] = are[i]! * kim[i]! + aim[i]! * kre[i]!;
+      are[i] = r;
+    }
+    fft2d(are, aim, W, H, true);
+    const scale = 1 / (W * H);
+    const out = new Float32Array(width * height);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) out[y * width + x] = are[y * W + x]! * scale;
+    return out;
+  };
 }

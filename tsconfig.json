@@ -16,5 +16,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "bench", "index", "research-kit/analysis", "scripts"]
+  "include": ["src", "test", "bench", "index", "research-kit/analysis", "scripts"],
+  "exclude": ["scripts/scratch"]
 }

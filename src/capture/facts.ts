@@ -28,6 +28,8 @@ export interface TextBlock {
   rect: Rect;
   text: string;
   fontSizePx: number;
+  /** Rendered x-height of the font in CSS px (canvas text metrics). */
+  xHeightPx: number;
   fontWeight: number;
   fontFamily: string;
   fontStyle: string;
